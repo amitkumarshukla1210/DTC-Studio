@@ -26,7 +26,7 @@ export async function prepareVoices(store, settings, { onProgress, signal, only 
     const voice = sceneVoice(store.project, scene);
     const engine = ENGINES[voice.engine];
     if (!engine?.canExport) {
-      throw new VoiceError("unsupported", `“${engine?.label || voice.engine}” can only preview. Start the local Design to Cost app and choose its voice server to include narration in an export.`, { fallback: false });
+      throw new VoiceError("unsupported", `“${engine?.label || voice.engine}” can only preview. Start the local Design Studio app and choose its voice server to include narration in an export.`, { fallback: false });
     }
     onProgress?.(done / todo.length, `Voice ${done + 1}/${todo.length}: ${scene.title || "scene"}`);
     const blob = await engine.synthesize(scene.text, voice, settings, { signal });

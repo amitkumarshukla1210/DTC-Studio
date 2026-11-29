@@ -202,7 +202,7 @@ function renderVoicePanel() {
   const ready = engine.ready(settings);
   $("#engineNote").textContent = !ready.ok ? ready.reason
     : engine.canExport ? `${engine.label}: voices are saved into your video and audio files.`
-      : "Browser voices can only be previewed. Start the local Design to Cost app and choose its voice server for narrated exports, or untick “Include voiceover”.";
+      : "Browser voices can only be previewed. Start the local Design Studio app and choose its voice server for narrated exports, or untick “Include voiceover”.";
   if ((v.voiceId || "").startsWith("clone:")) {
     $("#engineNote").textContent += " Your cloned voice: allow about 3–5 s per second of speech without an NVIDIA graphics card.";
   }
@@ -524,7 +524,7 @@ async function runNarratedSample() {
     const first = store.project.scenes[0];
     store.editScene(first.id, { background: { kind: "image", color: "#152238", mediaId } });
     await loadVoiceList();
-    if (!voiceList.length) throw new Error("The local voice server is not available. Start the Design to Cost app, then try the narrated sample again.");
+    if (!voiceList.length) throw new Error("The local voice server is not available. Start the Design Studio app, then try the narrated sample again.");
     $("#exportFormat").value = "webm";
     $("#withVoice").checked = true;
     await prepareVoices(store, settings, { onProgress: progress });
@@ -557,7 +557,7 @@ async function runAiScenes() {
     store.splitFromScript(out.script);
     store.update((p) => {
       p.scenes.forEach((s, k) => { if (out.scenes[k]) s.imagePrompt = out.scenes[k].image; });
-      if (!p.title || p.title === "Design to Cost") p.title = out.scenes[0]?.title || p.title;
+      if (!p.title || p.title === "Design Studio") p.title = out.scenes[0]?.title || p.title;
     }, { reason: "split" });
     $("#aiStudioStatus").textContent = `✔ ${store.project.scenes.length} scenes written. Edit them freely.`
       + (store.project.scenes.length > 12 && $("#aiPictures").checked ? " Creating the pictures takes a while on a laptop (about 20–60 s each)." : "");
@@ -603,7 +603,7 @@ async function loadMusicLibrary() {
     $("#libMood").innerHTML = `<option value="">Music library (made by the app, free to use)…</option>`
       + lib.music.map((m) => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("");
   } catch {
-    $("#libMood").innerHTML = `<option value="">Music library: start the Design to Cost app</option>`;
+    $("#libMood").innerHTML = `<option value="">Music library: start the Design Studio app</option>`;
   }
 }
 

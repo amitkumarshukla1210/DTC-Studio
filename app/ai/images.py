@@ -243,6 +243,16 @@ class _Server:
 
 
 SERVER = _Server()
+
+
+def interrupt():
+    """Stop the picture creator in the middle of a picture (the Stop button). The next picture starts it again."""
+    proc = SERVER.proc
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
 atexit.register(SERVER.stop)
 
 

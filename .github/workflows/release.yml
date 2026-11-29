@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v="${{ steps.v.outputs.version }}"
-          gh release create "v$v" DTC-Studio.zip --title "Design to Cost Studio $v" --notes-file notes.md --target "$GITHUB_SHA"
+          gh release create "v$v" DTC-Studio.zip --title "Design Studio $v" --notes-file notes.md --target "$GITHUB_SHA"

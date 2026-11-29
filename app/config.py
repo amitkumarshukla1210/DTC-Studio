@@ -5,8 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROJECTS_DIR = ROOT / "projects"
 MODELS_DIR = ROOT / "models"
-DEFAULT_LOGO = ROOT / "app" / "static" / "logo_hd.png"   # Design to Cost logo; replace per project in the UI
-APP_NAME = "Design to Cost"
+DEFAULT_LOGO = ROOT / "app" / "static" / "logo_hd.png"   # Design Studio logo; replace per project in the UI
+APP_NAME = "Design Studio"
 MODULE_NAME = "Presentation & Video Studio"
 
 # Hugging Face models (voice clone) are kept inside the app folder, never sent anywhere.

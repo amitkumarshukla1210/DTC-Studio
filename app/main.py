@@ -257,6 +257,34 @@ def slide_from_media(pid, sid):
     return jsonify(proj)
 
 
+@app.post("/api/tools/cancel")
+def tool_cancel():
+    """The Stop button: stop the running tool (pictures stop at once; finished ones are kept)."""
+    return jsonify(stopped=jobs.cancel("tools"))
+
+
+@app.get("/api/jobs")
+def all_jobs():
+    """Everything still working in the background (also after the browser was closed)."""
+    return jsonify(jobs.running())
+
+
+@app.post("/api/shutdown")
+def shutdown():
+    """Quit the app (stop_windows.bat). Only from this computer."""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        abort(403)
+    import os
+    import threading
+    try:
+        from .ai import images
+        images.SERVER.stop()
+    except Exception:                                       # noqa: BLE001
+        pass
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+    return jsonify(ok=True)
+
+
 @app.get("/api/tools/job")
 def tools_job():
     return jsonify(jobs.status("tools"))
@@ -281,7 +309,7 @@ def tool_image():
     return _tool_job(lambda progress, cancelled: tools.create_images(
         prompt, str(b.get("style") or "none"), str(b.get("aspect") or "16:9"), b.get("n") or 1,
         lambda f, m: progress("Creating pictures", f, m), quality=b.get("quality") or None,
-        think=bool(b.get("think")), shot=str(b.get("shot") or "auto")))
+        think=bool(b.get("think")), shot=str(b.get("shot") or "auto"), cancelled=cancelled))
 
 
 @app.post("/api/tools/image/plan")
@@ -619,7 +647,7 @@ def projects():
 
 @app.post("/api/projects")
 def create():
-    name = (request.json or {}).get("name", "").strip() or "Design to Cost"
+    name = (request.json or {}).get("name", "").strip() or "Design Studio"
     proj = P.new_project(name)
     proj["voice"]["engine"] = tts.default_engine() or ""
     P.save(proj)
@@ -841,7 +869,7 @@ def preview_voice(pid):
     proj = _proj(pid)
     body = request.json or {}
     v = proj["voice"] | {k: body[k] for k in ("engine", "voice", "lang", "speed") if body.get(k)}
-    text = body.get("text") or "Welcome to Design to Cost. This is how the narration will sound."
+    text = body.get("text") or "Welcome to Design Studio. This is how the narration will sound."
     out = P.folder(pid) / "audio" / "preview.wav"
     ref = str(P.folder(pid) / proj["voice_sample"]) if proj.get("voice_sample") else None
     try:
@@ -910,7 +938,20 @@ def files(pid, sub):
     return send_from_directory(P.folder(pid), sub, as_attachment=request.args.get("dl") == "1")
 
 
+def _background_log():
+    """Started without a window (pythonw, start_windows.bat): print into models/logs/app.log instead."""
+    if sys.stdout is None or sys.stderr is None:
+        log = ROOT / "models" / "logs" / "app.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        if log.exists() and log.stat().st_size > 5_000_000:
+            log.replace(log.with_suffix(".old.log"))
+        f = open(log, "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stdout or f
+        sys.stderr = sys.stderr or f
+
+
 def run():
+    _background_log()
     from waitress import serve
     url = f"http://{lan_ip()}:{PORT}"
     print(f"\n  {APP_NAME} — {MODULE_NAME}   version {app_version()}")
@@ -919,7 +960,7 @@ def run():
     print(f"  On your phone  : {url}   (same Wi-Fi)")
     print(f"  Voice engine   : {tts.default_engine() or 'NONE — run install_once.bat'}")
     print(f"  Video encoder  : {ENCODERS[best_encoder()][0]}")
-    print("  Close this window to stop the app.\n")
+    print("  It keeps working in the background. To quit it: stop_windows.bat\n")
     sys.stdout.flush()
     serve(app, host=HOST, port=PORT, threads=8, max_request_body_size=app.config["MAX_CONTENT_LENGTH"])
 

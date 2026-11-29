@@ -26,7 +26,7 @@ def start(pid, fn):
             job["state"] = "done"
         except Exception as e:  # shown in the UI
             from .video import Cancelled
-            if isinstance(e, Cancelled):
+            if isinstance(e, Cancelled) or job["cancel"]:      # stopped by the user (also when a tool was killed)
                 job["state"], job["error"] = "cancelled", "Cancelled"
             else:
                 job["state"], job["error"] = "error", f"{e}"
@@ -46,5 +46,22 @@ def status(pid):
 
 
 def cancel(pid):
-    if pid in _jobs:
-        _jobs[pid]["cancel"] = True
+    """Ask a job to stop (it checks between steps), and stop the picture creator at once if it is drawing."""
+    hit = False
+    for key in (pid, f"{pid}:ai", f"{pid}:export"):
+        job = _jobs.get(key)
+        if job and job["state"] == "running":
+            job["cancel"] = True
+            hit = True
+    if hit:
+        try:
+            from .ai import images
+            images.interrupt()
+        except Exception:                                  # noqa: BLE001 — stopping must never fail
+            pass
+    return hit
+
+
+def running():
+    """All jobs still running (the app keeps working when the browser is closed; pages re-attach to these)."""
+    return {k: status(k) for k, j in list(_jobs.items()) if j["state"] == "running"}

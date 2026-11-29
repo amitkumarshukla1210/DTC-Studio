@@ -1,4 +1,4 @@
-// Local AI helpers served by the Design to Cost app on this computer (no API key, no cloud):
+// Local AI helpers served by the Design Studio app on this computer (no API key, no cloud):
 // scene writing (Ollama), picture creation (Stable Diffusion LCM on OpenVINO), and the music library.
 import { DEFAULT_URL } from "./voices/local.js";
 import { VoiceError, errorFromResponse, networkError } from "./voices/errors.js";
@@ -29,8 +29,8 @@ export async function aiStatus(fetchImpl = fetch) {
   try {
     return await (await call("/v1/ai/status", {}, fetchImpl)).json();
   } catch {
-    return { llm: { available: false, info: "Start the Design to Cost app on this computer to use the local AI." },
-      images: { available: false, info: "Start the Design to Cost app on this computer to use the picture creator." } };
+    return { llm: { available: false, info: "Start the Design Studio app on this computer to use the local AI." },
+      images: { available: false, info: "Start the Design Studio app on this computer to use the picture creator." } };
   }
 }
 

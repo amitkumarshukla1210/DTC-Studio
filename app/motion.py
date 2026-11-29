@@ -72,7 +72,7 @@ def prog(t, start, dur):
 LOOKS = {
     # name: label, colours. "dark" = content scenes on a dark ground; "letterbox" = cinema bars;
     # "statement" = scenes with only a title become one big centred line
-    "corporate": {"label": "Corporate — Design to Cost colours", "BG": (246, 248, 251), "INK": NAVY_, "ACC": ORANGE_,
+    "corporate": {"label": "Corporate — Design Studio colours", "BG": (246, 248, 251), "INK": NAVY_, "ACC": ORANGE_,
                   "ACC2": BLUE_, "MUTED": GREY_, "DARK": NAVY_, "LIGHT": WHITE_, "SUB": (205, 218, 236),
                   "TRACK": (230, 236, 244), "SHADOW": (170, 182, 200), "letterbox": False, "statement": False},
     "cinematic": {"label": "Cinematic — dark, gold, cinema bars", "BG": (14, 15, 20), "INK": (238, 233, 222),
@@ -263,7 +263,7 @@ class Scene:
         for k in ("BG", "INK", "ACC", "ACC2", "MUTED", "DARK", "LIGHT", "SUB", "TRACK", "SHADOW"):
             setattr(self, k, self.look[k])
         self.logo = _Logo(proj)
-        # the Design to Cost logo belongs on corporate videos; films and social videos show yours only if uploaded
+        # the Design Studio logo belongs on corporate videos; films and social videos show yours only if uploaded
         self.branded = (proj.get("look") or "corporate") == "corporate" or bool(proj.get("logo"))
         self.small_logo = self.logo.sized(54)
         self.title = (s.get("title") or "").strip()

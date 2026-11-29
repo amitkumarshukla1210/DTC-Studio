@@ -6,6 +6,21 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.14.0 — 2026-11-29
+- **New name: Design Studio** (was "Design to Cost") in the header, sidebar, page titles, footers and messages.
+  Your sample texts about Design to Cost (voice test, example scripts) are unchanged.
+- **⏹ Stop button** on every progress bar: pictures, clips, voice-over, music, model downloads, and in "Make a video"
+  (script, pictures, video). The picture creator stops at once, in the middle of a picture; pictures that were
+  already finished are kept.
+- **Keeps working in the background.**
+  - `start_windows.bat` starts Design Studio without a black window to close by mistake, then opens the browser.
+  - Closing the browser or that window does not stop the work.
+  - Opening a page again shows the work still running, with its progress, or the finished result (Tools, and a
+    project in "Make a video"). Running `start_windows.bat` again only opens the browser.
+  - **`stop_windows.bat`** quits Design Studio completely. `update_windows.bat` stops it first by itself.
+  - Messages that used to show in the black window are written to `models\logs\app.log`.
+  - Shutting down or sleeping the laptop still stops the work.
+
 ## 1.13.0 — 2026-11-29
 - **🧠 Think first: a prompt director before every picture** (on by default; Tools › 2 Image). Like a film director,
   the app plans each picture before drawing:

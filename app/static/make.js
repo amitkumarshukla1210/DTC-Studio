@@ -40,6 +40,17 @@ function show(step) {
 async function waitJob(key, box) {
   const bar = box.querySelector(".bar > div"), text = box.querySelector("p");
   box.classList.remove("hidden");
+  let stop = box.querySelector(".stop-job");
+  if (!stop && box.id !== "prog4") {               // step 4 has its own Cancel button
+    stop = document.createElement("button");
+    stop.className = "btn btn-outline small stop-job";
+    box.appendChild(stop);
+  }
+  if (stop) {
+    stop.textContent = "⏹ Stop"; stop.disabled = false;
+    stop.onclick = async () => { stop.disabled = true; stop.textContent = "Stopping…";
+      try { await api(`/api/projects/${proj.id}/cancel`, { method: "POST" }); } catch (e) { toast(e.message, true); } };
+  }
   for (;;) {
     const all = await api(`/api/projects/${proj.id}/job`);
     const j = key ? all[key] : all;
@@ -234,6 +245,13 @@ async function makeVideo() {
       json: { type, captions: $("#captions").checked, music: $("#music").value,
         motion: $("input[name=motion]:checked").value, look: $("#look").value } });
     const r = await waitJob("", $("#prog4"));
+    showVideo(r, type);
+  } catch (e) { toast(e.message, true); } finally {
+    $("#go4").disabled = false; $("#cancel4").classList.add("hidden");
+  }
+}
+
+function showVideo(r, type) {
     const vertical = type === "reel";
     $("#result").innerHTML = `<h3>✅ Your video is ready — ${esc(r.label)} · ${mmss(r.seconds)}</h3>
       <video controls class="${vertical ? "vertical" : type === "square" ? "square" : ""}" src="${r.video}?v=${Date.now()}"></video>
@@ -245,8 +263,26 @@ async function makeVideo() {
       </div>
       <p class="muted">Made in ${mmss(r.render_seconds)}. Want another format? Choose another video type above and click “Make the video” again — every version is kept in My projects.</p>`;
     $("#result").classList.remove("hidden");
-  } catch (e) { toast(e.message, true); } finally {
-    $("#go4").disabled = false; $("#cancel4").classList.add("hidden");
+}
+
+// Work keeps running when the browser is closed: when the project is opened again, show it (or its result).
+async function resumeJobs() {
+  let all;
+  try { all = await api(`/api/projects/${proj.id}/job`); } catch (e) { return; }
+  if (all.state === "running") {
+    show(4);
+    toast("Your video is still being made — showing its progress");
+    $("#go4").disabled = true; $("#cancel4").classList.remove("hidden");
+    try { showVideo(await waitJob("", $("#prog4")), proj.video_type); toast("Your video is ready"); }
+    catch (e) { toast(e.message, true); }
+    finally { $("#go4").disabled = false; $("#cancel4").classList.add("hidden"); }
+  } else if (all.ai?.state === "running") {
+    show(2);
+    const box = $("#prog2");
+    toast("Still working on this project (script or pictures) — showing its progress");
+    try { await waitJob("ai", box); toast("Done — the scenes are updated"); } catch (e) { toast(e.message, true); }
+    proj = await api(`/api/projects/${proj.id}`);
+    show(2);
   }
 }
 
@@ -323,6 +359,7 @@ async function init() {
       if (proj.video_type) $(`input[name=vtype][value=${proj.video_type}]`).checked = true;
       if (proj.video_type && proj.motion) $(`input[name=motion][value=${proj.motion}]`).checked = true;
       show(Math.min(4, Math.max(2, +q.get("step") || 2)));
+      resumeJobs();
     } catch (e) { toast("That project was not found", true); }
   }
   document.body.dataset.ready = "true";

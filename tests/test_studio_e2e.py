@@ -226,7 +226,7 @@ def needs_core():
 # ---------- tests ----------
 def test_page_loads_and_is_accessible(studio):
     p = studio.page
-    assert p.title() == "Design to Cost — Video & Voice Studio"
+    assert p.title() == "Design Studio — Video & Voice Studio"
     assert p.locator("#templates [role=radio]").count() == 5
     assert p.locator("#templates [aria-checked=true]").count() == 1
     for h in ("Script", "Scenes", "Voice", "Music", "Export"):
@@ -254,8 +254,8 @@ def test_main_creation_prompt_builds_a_branded_project(browser, base_url, tmp_pa
     try:
         page.goto(f"{base_url}/")
         page.wait_for_selector("#app:not(.hidden)")
-        assert page.title() == "Design to Cost — Presentation & Video Studio"
-        assert page.locator(".brand .name").inner_text() == "Design to Cost"
+        assert page.title() == "Design Studio — Presentation & Video Studio"
+        assert page.locator(".brand .name").inner_text() == "Design Studio"
         brief = "Explain how material choices affect the cost of our new product."
         page.fill("#creationPrompt", brief)
         page.click("#createForm button[type=submit]")

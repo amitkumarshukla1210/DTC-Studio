@@ -115,3 +115,5 @@
 .picker-box { width: min(980px, 100%); }
 .scene-top .btn + .btn { margin-left: 6px; }
 .scene-top [data-mypic] { margin-left: auto; }
+
+.progress .stop-job { margin-top: 6px; }
