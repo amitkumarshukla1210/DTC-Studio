@@ -310,7 +310,7 @@ def _draw(images, prompt, aspect, quality, progress, k, n):
 EDIT_KEEP = "Keep the same person, face, pose, framing, light and everything else exactly the same."
 
 
-def edit_picture(name, instruction, n=1, progress=lambda f, m: None, cancelled=lambda: False):
+def edit_picture(name, instruction, n=1, progress=lambda f, m: None, cancelled=lambda: False, size="quick"):
     """Edit one of My pictures with words. The original is kept; the edited versions are new pictures with the same
     @Name tags, so they can be used in videos too."""
     from . import director
@@ -328,9 +328,11 @@ def edit_picture(name, instruction, n=1, progress=lambda f, m: None, cancelled=l
     for k in range(n):
         if cancelled():
             break
-        progress(k / n, f"Editing — version {k + 1} of {n} (about 2–3 minutes each)")
+        progress(k / n, f"Editing — version {k + 1} of {n}" + ("" if images.warm() else
+                 " · preparing the model first (a few minutes, once per start)"))
         try:
-            png = images.edit(src, text, progress=lambda d, t, k=k: progress((k + d) / n, f"Editing — version {k + 1} of {n}"))
+            png = images.edit(src, text, size=size,
+                              progress=lambda d, t, k=k: progress((k + d) / n, f"Editing — version {k + 1} of {n}"))
         except RuntimeError:
             if cancelled():
                 break
