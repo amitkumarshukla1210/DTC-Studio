@@ -257,7 +257,7 @@ def build_prompt(subject, style="none", long=False):
 
 
 def create_images(prompt, style="none", aspect="16:9", n=1, progress=lambda f, m: None, prefix=None, tags=None,
-                  quality=None, think=False, shot="auto"):
+                  quality=None, think=False, shot="auto", cancelled=lambda: False):
     """Pictures from a prompt. They are named after the characters / places in it (Shurpanakha_….png) and
     tagged with them, so they can be found and reused later. quality: 'hd' (film quality) or 'fast'."""
     from .ai import images
@@ -283,14 +283,28 @@ def create_images(prompt, style="none", aspect="16:9", n=1, progress=lambda f, m
              "Starting the picture creator (about a minute; the very first time on this laptop 2–3 minutes)")
     names = []
     for k in range(n):                     # one at a time: each picture is saved as soon as it is drawn
-        png = images.generate([prompts[k]], aspect, quality=quality,
-                              progress=lambda d, t, k=k: progress((k + d) / n, f"Picture {min(k + 1 + d, n)} of {n}"))[0]
+        if cancelled():
+            break                          # Stop: keep the pictures already made
+        try:
+            png = _draw(images, prompts[k], aspect, quality, progress, k, n)
+        except RuntimeError:
+            if cancelled():
+                break
+            raise
         name = _stamp(prefix, ".png")
         (_dir("images") / name).write_bytes(png)
         set_picture(name, tags=tags, prompt=prompt.strip()[:600], style=style, aspect=aspect,
                     drawn=prompts[k][:1500])
         names.append(name)
+    if cancelled():
+        from .video import Cancelled
+        raise Cancelled()
     return {"images": names, "prompt": full, "prompts": prompts, "tags": tags, "plan": plan}
+
+
+def _draw(images, prompt, aspect, quality, progress, k, n):
+    return images.generate([prompt], aspect, quality=quality,
+                           progress=lambda d, t: progress((k + d) / n, f"Picture {min(k + 1 + d, n)} of {n}"))[0]
 
 
 def save_upload(file_storage, tags=None):

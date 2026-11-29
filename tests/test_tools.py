@@ -228,3 +228,52 @@ def test_upload_own_pictures_for_a_character(client):
     bad = client.post(f"/api/tools/characters/{ram['id']}/upload", data={"files": [(io.BytesIO(b"x"), "a.exe")]},
                       content_type="multipart/form-data")
     assert bad.status_code == 400
+
+
+def test_stop_keeps_finished_pictures_and_stops_the_rest(client, monkeypatch):
+    import time
+    from app import jobs
+    monkeypatch.setattr(images, "status", lambda: {"available": True, "info": "ok"})
+    drawn = []
+    stopped = []
+    monkeypatch.setattr(images, "interrupt", lambda: stopped.append(True))
+
+    def gen(prompts, aspect="16:9", seed=None, steps=None, progress=lambda d, t: None, quality=None):
+        drawn.append(prompts[0])
+        if len(drawn) == 1:
+            jobs.cancel("tools")                        # the user clicks Stop while picture 1 is drawn
+        return [_png().getvalue()]
+    monkeypatch.setattr(images, "generate", gen)
+    r = client.post("/api/tools/image", json={"prompt": "a lighthouse", "n": 4, "quality": "fast"})
+    assert r.status_code == 200
+    for _ in range(100):
+        j = client.get("/api/tools/job").get_json()
+        if j["state"] != "running":
+            break
+        time.sleep(0.05)
+    assert j["state"] == "cancelled" and len(drawn) == 1 and stopped       # stopped at once, not 4 pictures
+    assert len(tools.media_list("images")) == 1                           # the finished picture is kept
+    assert client.post("/api/tools/cancel").get_json() == {"stopped": False}   # nothing running any more
+
+
+def test_background_jobs_are_listed_and_quit_is_local_only(client):
+    from app import jobs
+    import threading
+    gate = threading.Event()
+    jobs.start("bg-test", lambda progress, cancelled: gate.wait(5) or {"ok": True})
+    try:
+        assert "bg-test" in client.get("/api/jobs").get_json()             # pages re-attach to running work
+    finally:
+        gate.set()
+    assert client.post("/api/shutdown", environ_base={"REMOTE_ADDR": "192.168.1.20"}).status_code == 403
+
+
+def test_without_a_window_messages_go_to_the_log(monkeypatch, tmp_path):
+    import app.main as m
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    m._background_log()
+    print("hello from the background")
+    sys.stdout.flush()
+    assert "hello from the background" in (tmp_path / "models" / "logs" / "app.log").read_text()

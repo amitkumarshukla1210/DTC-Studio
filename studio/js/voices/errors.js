@@ -32,5 +32,5 @@ export async function errorFromResponse(res, service) {
 
 export function networkError(service, err) {
   if (err?.name === "AbortError") return new VoiceError("aborted", "Cancelled.", { fallback: false });
-  return new VoiceError("network", `${service} could not be reached. Start the Design to Cost app on this computer and try again.`);
+  return new VoiceError("network", `${service} could not be reached. Start the Design Studio app on this computer and try again.`);
 }

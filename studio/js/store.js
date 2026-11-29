@@ -11,7 +11,7 @@ export function newProject(templateId = "explainer") {
   return {
     schema: SCHEMA,
     id: newId("p"),
-    title: "Design to Cost",
+    title: "Design Studio",
     template: tpl.id,
     script: "",
     scenes: [],

@@ -1,4 +1,4 @@
-// Design to Cost — Presentation & Video Studio. Plain JavaScript, no build step.
+// Design Studio — Presentation & Video Studio. Plain JavaScript, no build step.
 const $ = (s) => document.querySelector(s);
 let sys = null, proj = null, saveTimer = null, pollTimer = null;
 
@@ -41,7 +41,7 @@ async function loadProjects(selectId) {
   const list = await api("/api/projects");
   const sel = $("#projectSelect");
   sel.innerHTML = list.map((p) => `<option value="${p.id}">${esc(p.name)} (${p.slides})</option>`).join("");
-  if (!list.length) { await newProject("Design to Cost"); return; }
+  if (!list.length) { await newProject("Design Studio"); return; }
   let id = selectId || new URLSearchParams(location.search).get("p");   // from My projects / Make a video
   try { id = id || localStorage.getItem("dtc.project"); } catch (e) { /* private mode */ }
   sel.value = list.some((p) => p.id === id) ? id : list[0].id;
@@ -49,7 +49,7 @@ async function loadProjects(selectId) {
 }
 
 async function newProject(name) {
-  name = name || prompt("Project name", "Design to Cost");
+  name = name || prompt("Project name", "Design Studio");
   if (!name) return;
   const p = await api("/api/projects", { method: "POST", json: { name } });
   await loadProjects(p.id);

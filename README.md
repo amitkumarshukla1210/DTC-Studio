@@ -101,7 +101,7 @@ You only do steps 1–3 once.
    | `install_once.bat gpu` | Uses your graphics card for the voices (NVIDIA, AMD or Intel). |
    | `install_once.bat small` | Smaller, faster voice model for older laptops. |
    | `install_once.bat piper` | Extra languages through Piper voices. |
-4. **Double-click `start_windows.bat`.** A black window opens; keep it open while you use the app. Your browser opens at `http://localhost:8000`.
+4. **Double-click `start_windows.bat`.** Design Studio starts in the background and your browser opens at `http://localhost:8000`. It keeps working (pictures, videos) when you close the browser or that window; open it again with `start_windows.bat`. To quit it completely, double-click `stop_windows.bat`.
 5. **On your phone:** connect to the same Wi-Fi, click **📱 Phone** in the app and scan the QR code. If Windows Firewall asks about Python, allow it on **Private networks**.
 
 After setup you can switch off the internet. Everything works offline.

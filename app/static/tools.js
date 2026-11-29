@@ -23,9 +23,27 @@ const opts = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="$
 async function refresh() { st = await api("/api/tools/state"); }
 
 // Background job of the tools (pictures, clips): progress bar until done.
+// A ⏹ Stop button on every progress bar.
+function stopButton(box, url) {
+  let b = box.querySelector(".stop-job");
+  if (!b) {
+    b = document.createElement("button");
+    b.className = "btn btn-outline small stop-job";
+    b.textContent = "⏹ Stop";
+    box.appendChild(b);
+  }
+  b.disabled = false;
+  b.onclick = async () => {
+    b.disabled = true; b.textContent = "Stopping…";
+    try { await api(url, { method: "POST" }); } catch (e) { toast(e.message, true); }
+  };
+  return b;
+}
+
 async function waitJob(box) {
   const bar = box.querySelector(".bar > div"), text = box.querySelector("p");
   box.classList.remove("hidden");
+  stopButton(box, "/api/tools/cancel").textContent = "⏹ Stop";
   let lost = 0;
   for (;;) {
     let j;
@@ -35,9 +53,8 @@ async function waitJob(box) {
       // the app did not answer: the computer may be very busy (the picture model uses a lot of memory). Keep trying.
       if (++lost > 180) {
         box.classList.add("hidden");
-        throw new Error("DTC Studio stopped answering. Is the black DTC Studio window still open? If it closed, start it " +
-          "again (start_windows.bat) — the pictures that were finished are saved in My pictures. Then try Fast draft, " +
-          "or fewer pictures at a time, and close other big programs.");
+        throw new Error("Design Studio stopped answering. Start it again with start_windows.bat — the pictures that were " +
+          "finished are saved in My pictures. Then try Fast draft, or fewer pictures at a time, and close other big programs.");
       }
       text.textContent = `The app is not answering — the computer is busy. Waiting… (${lost}s)`;
       await sleep(1000);
@@ -271,6 +288,20 @@ function show(tool) {
   $$(".tool").forEach((s) => s.classList.toggle("hidden", s.id !== "t-" + tool));
   $$(".tool-tabs a").forEach((a) => a.classList.toggle("on", a.dataset.t === tool));
 }
+// Work started earlier keeps running when the browser (or this page) is closed: show it again here.
+async function resumeJob() {
+  let j;
+  try { j = await api("/api/tools/job"); } catch (e) { return; }
+  if (j.state !== "running") return;
+  const box = document.querySelector(`#t-${document.body.dataset.tool} .progress`) || $("#imgProg");
+  toast("Still working on your earlier request — showing its progress");
+  try {
+    await waitJob(box);
+    toast("Your earlier request is done — the result is below");
+  } catch (e) { toast(e.message, /stopped/i.test(e.message) ? false : true); }
+  await refresh(); renderMedia(); renderRefs("characters"); renderRefs("worlds");
+}
+
 async function init() {
   await refresh();
   $("#clipLook").innerHTML = opts(st.looks, "cinematic");
@@ -299,6 +330,7 @@ async function init() {
   showQuality();
   renderMedia(); renderRefChips(); renderRefs("characters"); renderRefs("worlds");
   show(document.body.dataset.tool);
+  resumeJob();
 
   $("#clipUpload").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;

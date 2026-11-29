@@ -1,5 +1,5 @@
 // Any OpenAI-compatible speech server: POST {base}/v1/audio/speech → audio.
-// The Design to Cost app (start_windows.bat) provides one at http://localhost:8000 with Kokoro/Piper/eSpeak.
+// The Design Studio app (start_windows.bat) provides one at http://localhost:8000 with Kokoro/Piper/eSpeak.
 import { VoiceError, errorFromResponse, networkError } from "./errors.js";
 
 const SERVICE = "Local voice server";
