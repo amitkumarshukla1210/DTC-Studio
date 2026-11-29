@@ -272,7 +272,7 @@ def finish(png_bytes):
 SIZES_QUICK = {"16:9": (768, 432), "9:16": (432, 768), "1:1": (768, 768)}   # quick edit: about 2x faster
 
 
-def edit(source, instruction, seed=None, progress=lambda done, total: None, size="quick"):
+def edit(source, instruction, seed=None, progress=lambda done, total: None, size="quick", aspect=None):
     """Edit a picture with words (FLUX.2 Best quality): change the dress, background, jewellery, hair…; the rest
     stays. The result has the source's shape (16:9, 9:16 or 1:1, whichever is closest)."""
     from PIL import Image
@@ -280,7 +280,8 @@ def edit(source, instruction, seed=None, progress=lambda done, total: None, size
         raise RuntimeError("Editing pictures needs Best quality (FLUX.2): download it in Tools › 2 Image first.")
     with Image.open(source) as im:
         ratio = im.width / im.height
-    aspect = min(SIZES_HD, key=lambda a: abs(SIZES_HD[a][0] / SIZES_HD[a][1] - ratio))
+    if aspect not in SIZES_HD:              # by default the source's own shape; or a new one (a portrait → a 16:9 scene)
+        aspect = min(SIZES_HD, key=lambda a: abs(SIZES_HD[a][0] / SIZES_HD[a][1] - ratio))
     w, h = (SIZES_QUICK if size == "quick" else SIZES_HD)[aspect]
     dw, dh = draw_size(w, h)
     with tempfile.TemporaryDirectory() as td:

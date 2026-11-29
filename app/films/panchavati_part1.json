@@ -1,0 +1,813 @@
+{
+ "title": "THE INCIDENT AT PANCHAVATI",
+ "subtitle": "A SOCIAL MEDIA MELTDOWN",
+ "part": "PART 1: THE DM SLIDE",
+ "end_title": "TO BE CONTINUED...",
+ "end_subtitle": "PART 2: THE LANKA CONNECTION",
+ "language": "hi",
+ "handles": {
+  "S": "@Shurpanakha_WildQueen",
+  "R": "@Ayodhya_Prince_Rama",
+  "L": "@Angry_Lakshman",
+  "Si": "@Janaki_Sita"
+ },
+ "profile_stats": "3.2M followers",
+ "profile_bio": "Asura Royalty | Nature Lover | Unapologetically Me",
+ "cast": {
+  "N": {
+   "name": "Narrator",
+   "voice": "hf_beta",
+   "speed": 0.98
+  },
+  "S": {
+   "name": "Shurpanakha",
+   "voice": "hf_alpha",
+   "speed": 1.08
+  },
+  "R": {
+   "name": "Ram",
+   "voice": "hm_omega",
+   "speed": 0.92
+  },
+  "L": {
+   "name": "Lakshmana",
+   "voice": "hm_psi",
+   "speed": 0.9
+  }
+ },
+ "shots": [
+  {
+   "id": "01_aerial",
+   "who": null,
+   "move": "aerial",
+   "pic": "Breathtaking aerial view of the ancient Dandaka forest in India at golden sunrise, enormous banyan trees, a peaceful river winding through, mist floating above the ground, birds flying over the water, a small thatched hermitage in a clearing beside the river, volumetric sunlight, epic cinematic landscape",
+   "title": true,
+   "sfx": [
+    [
+     0.5,
+     "forest"
+    ],
+    [
+     2.0,
+     "birds"
+    ]
+   ],
+   "music": "desi_calm",
+   "secs": 9,
+   "lines": [
+    [
+     "N",
+     "दंडक वन अपनी शांत, ऑफ़-द-ग्रिड लाइफ़स्टाइल के लिए मशहूर था।"
+    ]
+   ]
+  },
+  {
+   "id": "02_hermitage",
+   "who": null,
+   "move": "push",
+   "pic": "A traditional forest hermitage with a thatched roof, wooden supports, clay pots and flowers beside a calm river, enormous banyan trees, shafts of golden morning sunlight through the leaves, peaceful and sacred",
+   "sfx": [
+    [
+     0.2,
+     "river"
+    ],
+    [
+     6.5,
+     "notify"
+    ]
+   ],
+   "music": "desi_calm",
+   "secs": 7,
+   "lines": [
+    [
+     "N",
+     "न ट्रैफ़िक। न नोटिफ़िकेशन। न फ़्री में रुकने वाले इन्फ़्लुएंसर्स।"
+    ],
+    [
+     "N",
+     "कम से कम तब तक... जब तक एक ख़ास रॉयल इन्फ़्लुएंसर वहाँ नहीं पहुँची।"
+    ]
+   ],
+   "cut": "dissolve"
+  },
+  {
+   "id": "03_walk",
+   "who": "Shurpanakha",
+   "move": "track",
+   "pic": "centred in the frame, walking confidently through the ancient forest between huge trees, looking bored at the smartphone in her hand, scrolling with her thumb, long hair moving in the breeze, medium tracking shot",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.3,
+     "forest"
+    ]
+   ],
+   "secs": 5,
+   "lines": []
+  },
+  {
+   "id": "04_bored",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, close-up of her bored, unimpressed face lit by her smartphone screen, eyebrow raised, forest behind",
+   "music": "desi_comedy",
+   "secs": 3,
+   "lines": [],
+   "sfx": []
+  },
+  {
+   "id": "05_selfie",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "overlay": "profile",
+   "pic": "centred in the frame, stopping in a forest clearing and posing for a selfie with her smartphone held high, chin raised, pouting, golden light",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     1.0,
+     "click"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "S",
+     "तीन मिलियन फ़ॉलोअर्स, शाही ख़ून... और इस जंगल में कुछ भी नहीं हो रहा!"
+    ],
+    [
+     "S",
+     "सच में यार, कंटेंट का सूखा पड़ा है!"
+    ]
+   ]
+  },
+  {
+   "id": "06_flip",
+   "who": "Shurpanakha",
+   "move": "pan",
+   "pic": "centred in the frame, sighing dramatically and flipping her long hair over her shoulder, walking on through the forest, comic exasperated expression",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.4,
+     "whoosh"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "07_stop",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, stopping suddenly among the trees, looking ahead in astonishment, lips parted, phone lowered",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.3,
+     "rise"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "08_reveal",
+   "who": "Ram",
+   "move": "slowzoom",
+   "pic": "centred in the frame, standing calmly near a thatched forest hermitage holding his bow, golden halo-like rim light from the sun behind him, seen from a distance through tree branches; his younger brother Lakshmana, a fair-skinned warrior in saffron with a topknot, stands nearby checking the surroundings with a serious expression",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.2,
+     "chime"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "N",
+     "और वहाँ, सुबह की सुनहरी रोशनी में खड़ा था... पूरे जंगल का सबसे एस्थेटिक इंसान।"
+    ]
+   ]
+  },
+  {
+   "id": "09_eyes",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, extreme close-up of her face, eyes wide open in amazement, eyebrows raised, smoothing her hair with one hand",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.1,
+     "pop"
+    ]
+   ],
+   "secs": 3,
+   "lines": [
+    [
+     "S",
+     "रुको। रुको! ये कौन है?"
+    ]
+   ]
+  },
+  {
+   "id": "10_zoom",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "pic": "centred in the frame, hiding behind leaves and zooming in with her smartphone camera, phone held up, mischievous excited smile, forest light",
+   "music": "desi_comedy",
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "रॉयल पॉस्चर। हीरो वाली पर्सनैलिटी। प्रीमियम फ़ॉरेस्ट लाइफ़स्टाइल।"
+    ],
+    [
+     "S",
+     "ये आदमी तो चलता-फिरता क्वाइट लग्ज़री है!"
+    ],
+    [
+     "S",
+     "फ़ाइनली! कुछ तो पोस्ट करने लायक़ मिला।"
+    ]
+   ],
+   "sfx": []
+  },
+  {
+   "id": "11_typing",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, hiding behind a giant banyan tree trunk typing a message on her smartphone with both thumbs, biting her lip, excited eyes",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.3,
+     "typing"
+    ],
+    [
+     2.4,
+     "typing"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "N",
+     "उसने टाइप किया। डिलीट किया। फिर टाइप किया। तीन इमोजी लगाए... और दो हटा दिए।"
+    ]
+   ]
+  },
+  {
+   "id": "12_rama_calm",
+   "who": "Ram",
+   "move": "pan",
+   "pic": "centred in the frame, peacefully arranging clay pots and flowers outside the thatched hermitage, serene expression, morning light",
+   "music": "desi_comedy",
+   "secs": 3,
+   "lines": [],
+   "sfx": []
+  },
+  {
+   "id": "13_dm1",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "overlay": [
+    "dm",
+    "S",
+    "Heyyy handsome ✨ Saw your camp setup. Absolute vibe. Honestly, you look way too majestic to be living in a tent. Let's collab? I can show you around Lanka. Hit me back 😉🔥"
+   ],
+   "pic": "centred in the frame, hiding behind a giant banyan tree typing a message on her smartphone, excited",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     1.0,
+     "typing"
+    ],
+    [
+     6.6,
+     "send"
+    ]
+   ],
+   "secs": 8,
+   "lines": []
+  },
+  {
+   "id": "14_sent",
+   "who": "Shurpanakha",
+   "move": "push",
+   "overlay": [
+    "status",
+    "MESSAGE SENT ✓"
+   ],
+   "pic": "centred in the frame, smiling triumphantly while checking her own reflection in her smartphone front camera, fixing her hair",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.1,
+     "notify"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "परफ़ेक्ट। कैज़ुअल, मिस्टीरियस, थोड़ा रॉयल। इसे कोई मना नहीं कर सकता।"
+    ]
+   ]
+  },
+  {
+   "id": "15_rock",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, sitting on a rock beside a forest path, staring at her smartphone, waiting impatiently, tapping her foot",
+   "music": "desi_comedy",
+   "secs": 4,
+   "lines": [
+    [
+     "N",
+     "दस मिनट बाद।"
+    ]
+   ],
+   "cut": "dissolve",
+   "sfx": []
+  },
+  {
+   "id": "16_flowers",
+   "who": "Ram",
+   "move": "pan",
+   "pic": "centred in the frame, peacefully collecting flowers in a basket near the hermitage, calm and unhurried, midday light",
+   "music": "desi_comedy",
+   "secs": 3,
+   "lines": [],
+   "cut": "dissolve",
+   "sfx": []
+  },
+  {
+   "id": "17_circles",
+   "who": "Shurpanakha",
+   "move": "track",
+   "pic": "centred in the frame, pacing in circles in a forest clearing staring at her smartphone, long afternoon shadows",
+   "music": "desi_comedy",
+   "secs": 4,
+   "lines": [
+    [
+     "N",
+     "चालीस मिनट बाद। वो अपना प्रोफ़ाइल एनालिटिक्स ग्यारह बार देख चुकी थी।"
+    ]
+   ],
+   "cut": "dissolve",
+   "sfx": []
+  },
+  {
+   "id": "18_read",
+   "who": "Shurpanakha",
+   "move": "push",
+   "overlay": [
+    "status",
+    "READ ✓✓"
+   ],
+   "pic": "centred in the frame, close-up of her face lighting up with joy as she looks at her smartphone, eyes brightening, sunset light",
+   "music": null,
+   "sfx": [
+    [
+     0.2,
+     "notify"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "रीड..."
+    ],
+    [
+     "S",
+     "उसने पढ़ लिया!"
+    ]
+   ],
+   "cut": "dissolve"
+  },
+  {
+   "id": "19_waiting",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "pic": "centred in the frame, sitting up straight staring at her smartphone, her hopeful smile slowly fading into doubt",
+   "music": "desi_comedy",
+   "secs": 6,
+   "lines": [
+    [
+     "S",
+     "ठीक है। शायद वो कुछ गहरा लिख रहा है।"
+    ],
+    [
+     "S",
+     "रॉयल लोगों को इमोजी चुनने में टाइम लगता होगा।"
+    ]
+   ],
+   "sfx": []
+  },
+  {
+   "id": "20_rama_phone",
+   "who": "Ram",
+   "move": "push",
+   "pic": "centred in the frame, standing outside the thatched hermitage calmly looking at a message on his smartphone, composed dignified expression, golden light",
+   "music": "desi_calm",
+   "sfx": [
+    [
+     0.2,
+     "buzz"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "21_sita",
+   "who": "Sita",
+   "move": "pan",
+   "pic": "centred in the frame, gracefully arranging flowers near the thatched hermitage, gentle smile, soft light; in the foreground the shoulder of a handsome prince in saffron looks towards her with affection",
+   "music": "desi_calm",
+   "secs": 4,
+   "lines": [
+    [
+     "N",
+     "राम ने एक नज़र अपनी पत्नी सीता पर डाली... और शांति से टाइप करने लगे।"
+    ]
+   ],
+   "sfx": []
+  },
+  {
+   "id": "22_rama_type",
+   "who": "Ram",
+   "move": "push",
+   "pic": "centred in the frame, calmly typing a reply on his smartphone with a composed, faintly amused expression, hermitage behind",
+   "music": "desi_calm",
+   "sfx": [
+    [
+     0.3,
+     "typing"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "23_dm_rama",
+   "who": "Ram",
+   "move": "hold",
+   "overlay": [
+    "dm",
+    "R",
+    "Greetings. Thank you for your message and your interest in our hermitage aesthetic. However, I must inform you that this account is strictly a joint venture managed alongside my wife, @Janaki_Sita 🌾. I am fully committed to our current brand partnership (Marriage). I wish you the best of luck with your future content creation. Warm regards, Rama."
+   ],
+   "pic": "centred in the frame, calmly typing a reply on his smartphone, hermitage behind",
+   "music": "desi_calm",
+   "sfx": [
+    [
+     0.0,
+     "send"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "R",
+     "प्रणाम। आपके संदेश और हमारी कुटिया के एस्थेटिक में रुचि के लिए धन्यवाद।"
+    ],
+    [
+     "R",
+     "परंतु मैं बताना चाहूँगा कि यह अकाउंट एक जॉइंट वेंचर है, जिसे मैं अपनी पत्नी, जानकी सीता के साथ चलाता हूँ।"
+    ],
+    [
+     "R",
+     "मैं अपनी वर्तमान ब्रांड पार्टनरशिप के प्रति पूरी तरह समर्पित हूँ। विवाह।"
+    ],
+    [
+     "R",
+     "आपके आगे के कंटेंट क्रिएशन के लिए शुभकामनाएँ। सादर, राम।"
+    ]
+   ]
+  },
+  {
+   "id": "24_reading",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, reading a message on her smartphone, her delighted smile turning into confusion and disbelief, close-up",
+   "music": null,
+   "sfx": [
+    [
+     0.1,
+     "buzz"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "25_frozen",
+   "who": "Shurpanakha",
+   "move": "slowzoom",
+   "overlay": [
+    "status",
+    "BRAND PARTNERSHIP (MARRIAGE)"
+   ],
+   "pic": "centred in the frame, frozen in shock staring at her smartphone, mouth open, completely still, dramatic close-up",
+   "music": null,
+   "sfx": [
+    [
+     1.0,
+     "birds"
+    ]
+   ],
+   "secs": 6,
+   "lines": [
+    [
+     "S",
+     "ब्रांड... पार्टनरशिप?"
+    ],
+    [
+     "S",
+     "शादी?!"
+    ]
+   ]
+  },
+  {
+   "id": "26_offended",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "pic": "centred in the frame, standing alone in the forest staring at her smartphone with offended disbelief, one hand on her hip",
+   "music": "desi_comedy",
+   "secs": 4,
+   "lines": [
+    [
+     "S",
+     "क्या उसने मुझे प्रोफ़ेशनल रिजेक्शन लेटर भेजा है?"
+    ]
+   ],
+   "sfx": []
+  },
+  {
+   "id": "27_camera",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, looking directly into the camera with an outraged expression, holding up her smartphone, forest behind",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.1,
+     "pop"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "तीन मिलियन फ़ॉलोअर्स वाली रॉयल इन्फ़्लुएंसर को कोई कस्टमर-सर्विस ईमेल से रिजेक्ट करता है?"
+    ],
+    [
+     "S",
+     "सादर? सादर?!"
+    ]
+   ]
+  },
+  {
+   "id": "28_idea",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, taking a deep breath and then smiling slyly as she gets an idea, flipping her hair, confident smirk",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.2,
+     "chime"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "ठीक है। अगर राजकुमार अवेलेबल नहीं है, तो मैं भाई के साथ कोलैब करूँगी।"
+    ],
+    [
+     "S",
+     "देखते हैं, मिस्टर सीरियस का टेस्ट बेहतर है या नहीं।"
+    ]
+   ]
+  },
+  {
+   "id": "29_lakshmana",
+   "who": "Lakshmana",
+   "move": "pan",
+   "pic": "centred in the frame, standing near the thatched hermitage inspecting the string of his bow, serious and alert posture",
+   "music": "desi_comedy",
+   "secs": 3,
+   "lines": [],
+   "sfx": []
+  },
+  {
+   "id": "30_dm2",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "overlay": [
+    "dm",
+    "S",
+    "Hey, your brother is a bit stiff lol. You look more my speed. Let's do an IG Live together? My followers would love you."
+   ],
+   "pic": "centred in the frame, peeking from behind a tree with a mischievous smile, typing on her smartphone",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.4,
+     "typing"
+    ],
+    [
+     5.6,
+     "send"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "S",
+     "एजी। ब्रूडिंग। इमोशनली अनअवेलेबल लुक।"
+    ],
+    [
+     "S",
+     "बिल्कुल अलग ऑडियंस डेमोग्राफ़िक।"
+    ]
+   ]
+  },
+  {
+   "id": "31_no",
+   "who": "Lakshmana",
+   "move": "push",
+   "pic": "centred in the frame, reading a message on his smartphone with a completely deadpan, unimpressed expression, hermitage behind",
+   "music": null,
+   "sfx": [
+    [
+     0.1,
+     "buzz"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "L",
+     "नहीं।"
+    ]
+   ]
+  },
+  {
+   "id": "32_blocked",
+   "who": "Lakshmana",
+   "move": "hold",
+   "overlay": [
+    "status",
+    "USER BLOCKED"
+   ],
+   "pic": "centred in the frame, calmly putting his smartphone away and returning to inspecting his bow, stern face",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.2,
+     "click"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "33_denied",
+   "who": "Shurpanakha",
+   "move": "push",
+   "overlay": [
+    "status",
+    "You can no longer view this profile or send messages. • ACCESS DENIED"
+   ],
+   "pic": "centred in the frame, blinking at her smartphone, refreshing the screen again and again, confused",
+   "music": null,
+   "secs": 4,
+   "lines": [],
+   "sfx": []
+  },
+  {
+   "id": "34_shock",
+   "who": "Shurpanakha",
+   "move": "slowzoom",
+   "pic": "centred in the frame, complete shock, clutching her smartphone dramatically to her chest, a bird flying off a branch behind her, forest clearing",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.2,
+     "sting"
+    ],
+    [
+     8.0,
+     "birds"
+    ]
+   ],
+   "secs": 6,
+   "lines": [
+    [
+     "S",
+     "उसने मुझे ब्लॉक किया?"
+    ],
+    [
+     "S",
+     "सच में ब्लॉक कर दिया?"
+    ],
+    [
+     "S",
+     "एक रिजेक्शन मैसेज तक नहीं? एक इमोजी तक नहीं?"
+    ],
+    [
+     "S",
+     "ये रिजेक्शन नहीं है... ये पब्लिक-रिलेशन्स डिज़ास्टर है!"
+    ]
+   ]
+  },
+  {
+   "id": "35_live",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "overlay": [
+    "status",
+    "● LIVE"
+   ],
+   "pic": "centred in the frame, recording a video selfie with her smartphone held at arm's length, chin lifted, trying to look composed, forest clearing",
+   "music": "desi_comedy",
+   "secs": 6,
+   "lines": [
+    [
+     "S",
+     "हैलो, मेरे प्यारे फ़ॉलोअर्स! आज मैंने रॉयल डेटिंग सीन के बारे में कुछ बहुत शॉकिंग जाना है।"
+    ],
+    [
+     "S",
+     "कुछ राजकुमार शादीशुदा हैं, कुछ भाई इमोशनली अनअवेलेबल हैं, और नेटवर्किंग की इम्पॉर्टेंस किसी को समझ ही नहीं आती।"
+    ],
+    [
+     "S",
+     "पर एक बात याद रखना। क्वीन कभी हारती नहीं। वो बस स्ट्रेटेजी बदलती है।"
+    ]
+   ],
+   "sfx": []
+  },
+  {
+   "id": "36_dark",
+   "who": "Shurpanakha",
+   "move": "orbit",
+   "pic": "centred in the frame, lowering her phone, her expression darkening, looking towards a distant hermitage with an ominous smile, wind in her hair, dramatic light",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.5,
+     "rise"
+    ]
+   ],
+   "secs": 6,
+   "lines": [
+    [
+     "S",
+     "अगर उन्हें लगता है कि ये कहानी एक ब्लॉक पर ख़त्म हो जाएगी..."
+    ],
+    [
+     "S",
+     "तो उन्हें एल्गोरिदम की बिल्कुल समझ नहीं है।"
+    ]
+   ]
+  },
+  {
+   "id": "37_walk_away",
+   "who": "Shurpanakha",
+   "move": "track",
+   "pic": "centred in the frame, walking away through the darkening forest, her face lit by her smartphone screen, determined, looking straight into the camera with a mysterious smile",
+   "music": "desi_epic",
+   "secs": 6,
+   "lines": [
+    [
+     "S",
+     "ठीक है। अगर राजकुमार कोलैब नहीं करेंगे... तो शायद कोई और करेगा।"
+    ]
+   ],
+   "sfx": []
+  },
+  {
+   "id": "38_final",
+   "who": null,
+   "move": "pullback",
+   "end": true,
+   "pic": "Wide shot of the ancient forest at dusk, storm clouds gathering, the small thatched hermitage visible far away by the river, ominous mood, cinematic",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     2.5,
+     "sting"
+    ]
+   ],
+   "secs": 9,
+   "lines": [],
+   "cut": "dissolve"
+  }
+ ]
+}
