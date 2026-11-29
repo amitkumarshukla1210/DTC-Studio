@@ -257,7 +257,7 @@ def build_prompt(subject, style="none", long=False):
 
 
 def create_images(prompt, style="none", aspect="16:9", n=1, progress=lambda f, m: None, prefix=None, tags=None,
-                  quality=None):
+                  quality=None, think=False, shot="auto"):
     """Pictures from a prompt. They are named after the characters / places in it (Shurpanakha_….png) and
     tagged with them, so they can be found and reused later. quality: 'hd' (film quality) or 'fast'."""
     from .ai import images
@@ -265,19 +265,32 @@ def create_images(prompt, style="none", aspect="16:9", n=1, progress=lambda f, m
         raise RuntimeError(images.status()["info"])
     tags = list(tags) if tags is not None else tags_in(prompt)
     prefix = prefix or _name_part(tags)
-    full = build_prompt(expand(prompt.strip()), style, long=images.pick(quality) == "best")
     n = max(1, min(8, int(n or 1)))
+    long = images.pick(quality) == "best"
+    plan = None
+    if think:                              # the director plans shot, costume and light for each picture
+        from . import director
+        progress(0.01, "🧠 Thinking: planning the shot, costume and light…")
+        styled = expand(prompt.strip())
+        extra = STYLES.get(style, STYLES["none"])[1]
+        if style not in ("none", "cinematic", "photo") and extra:
+            styled = f"{styled}, {extra}"
+        prompts, plan = director.plan(styled, n, shot, long=long)
+    else:
+        prompts = [build_prompt(expand(prompt.strip()), style, long=long)] * n
+    full = prompts[0]
     progress(0.02, f"Drawing {n} picture(s)…" if images.warm() else
              "Starting the picture creator (about a minute; the very first time on this laptop 2–3 minutes)")
     names = []
     for k in range(n):                     # one at a time: each picture is saved as soon as it is drawn
-        png = images.generate([full], aspect, quality=quality,
+        png = images.generate([prompts[k]], aspect, quality=quality,
                               progress=lambda d, t, k=k: progress((k + d) / n, f"Picture {min(k + 1 + d, n)} of {n}"))[0]
         name = _stamp(prefix, ".png")
         (_dir("images") / name).write_bytes(png)
-        set_picture(name, tags=tags, prompt=prompt.strip()[:600], style=style, aspect=aspect)
+        set_picture(name, tags=tags, prompt=prompt.strip()[:600], style=style, aspect=aspect,
+                    drawn=prompts[k][:1500])
         names.append(name)
-    return {"images": names, "prompt": full, "tags": tags}
+    return {"images": names, "prompt": full, "prompts": prompts, "tags": tags, "plan": plan}
 
 
 def save_upload(file_storage, tags=None):

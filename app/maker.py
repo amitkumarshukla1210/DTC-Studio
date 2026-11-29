@@ -112,7 +112,10 @@ def make_pictures(proj, progress=lambda stage, f, m: None, cancelled=lambda: Fal
     from .tools import expand
     fallback = "professional corporate photo, modern, clean" if (proj.get("look") or "corporate") == "corporate" \
         else "cinematic film still, dramatic light"
-    prompts = [expand(s.get("image_prompt") or f"{s['title']}, {fallback}") for s in todo]
+    from . import director                   # think first: shot, costume and light for each scene's picture
+    long = images.pick() == "best"
+    prompts = [director.plan(expand(s.get("image_prompt") or f"{s['title']}, {fallback}"), 1, long=long,
+                             use_ai=False)[0][0] for s in todo]
     progress("Creating pictures", 0.0, f"Loading the picture model for {len(todo)} pictures")
     pngs = images.generate(prompts, "16:9", progress=lambda d, t: progress(
         "Creating pictures", d / max(t, 1), f"Picture {min(d + 1, t)} of {t}"))     # one model load for all

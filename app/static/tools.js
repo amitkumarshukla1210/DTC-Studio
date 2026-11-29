@@ -167,13 +167,32 @@ async function getModel(q, btn) {
     toast(q === "best" ? "Best quality is ready — your next pictures use it" : "Film quality is ready — your next pictures use it");
   } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
 }
+function showPlan(prompts, plan) {
+  $("#imgPlanInfo").textContent = `Shots: ${plan.shots.join(" · ")} · Light: ${plan.light}` +
+    (plan.costume ? " · Traditional costume added" : "") + (plan.ai ? " · Read by the local AI writer" : "");
+  $("#imgPlan pre").textContent = prompts.map((p, i) => (prompts.length > 1 ? `Picture ${i + 1}: ` : "") + p).join("\n\n");
+  $("#imgPlan").classList.remove("hidden");
+}
+async function previewPlan() {
+  if (!$("#imgPrompt").value.trim()) return toast("Describe the picture first", true);
+  $("#imgPlanBtn").disabled = true;
+  $("#imgPlanInfo").textContent = "🧠 Thinking…"; $("#imgPlan pre").textContent = ""; $("#imgPlan").classList.remove("hidden");
+  try {
+    const r = await api("/api/tools/image/plan", { method: "POST", json: { prompt: $("#imgPrompt").value,
+      n: +$("#imgN").value, quality: $("#imgQuality").value, shot: $("#imgShot").value } });
+    showPlan(r.prompts, r.plan);
+  } catch (e) { toast(e.message, true); $("#imgPlan").classList.add("hidden"); }
+  finally { $("#imgPlanBtn").disabled = false; }
+}
 async function makeImages() {
   if (!st.images.available) return toast(st.images.info, true);
   $("#imgGo").disabled = true;
   try {
     await startJob("/api/tools/image", { method: "POST", json: { prompt: $("#imgPrompt").value, style: $("#imgStyle").value,
-      aspect: $("#imgAspect").value, n: +$("#imgN").value, quality: $("#imgQuality").value } }, $("#imgProg"));
-    await waitJob($("#imgProg"));
+      aspect: $("#imgAspect").value, n: +$("#imgN").value, quality: $("#imgQuality").value,
+      think: $("#imgThink").checked, shot: $("#imgShot").value } }, $("#imgProg"));
+    const res = await waitJob($("#imgProg"));
+    if (res?.plan) showPlan(res.prompts, res.plan);
     await refresh(); renderMedia();
     toast("Pictures ready — they are in My pictures below");
     $("#imgReport").classList.add("hidden");
@@ -289,6 +308,7 @@ async function init() {
   };
   $("#clipGo").onclick = makeClip;
   $("#imgGo").onclick = makeImages;
+  $("#imgPlanBtn").onclick = previewPlan;
   $("#hdGet").onclick = () => getModel("hd", $("#hdGet"));
   $("#bestGet").onclick = () => getModel("best", $("#bestGet"));
   $("#imgCheck").onclick = async () => {

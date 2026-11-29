@@ -280,7 +280,23 @@ def tool_image():
         abort(400, images.status()["info"])
     return _tool_job(lambda progress, cancelled: tools.create_images(
         prompt, str(b.get("style") or "none"), str(b.get("aspect") or "16:9"), b.get("n") or 1,
-        lambda f, m: progress("Creating pictures", f, m), quality=b.get("quality") or None))
+        lambda f, m: progress("Creating pictures", f, m), quality=b.get("quality") or None,
+        think=bool(b.get("think")), shot=str(b.get("shot") or "auto")))
+
+
+@app.post("/api/tools/image/plan")
+def tool_image_plan():
+    """Show what the director will draw, without drawing (the thinking step only)."""
+    from . import director
+    from .ai import images
+    b = request.json or {}
+    prompt = str(b.get("prompt") or "").strip()[:1500]
+    if not prompt:
+        abort(400, "Describe the picture first.")
+    n = max(1, min(8, int(b.get("n") or 1)))
+    long = images.pick(b.get("quality") or None) == "best" if images.status()["available"] else True
+    prompts, plan = director.plan(tools.expand(prompt), n, str(b.get("shot") or "auto"), long=long)
+    return jsonify(prompts=prompts, plan=plan)
 
 
 @app.post("/api/tools/image/download_hd")

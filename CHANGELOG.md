@@ -6,6 +6,22 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.13.0 — 2026-11-29
+- **🧠 Think first: a prompt director before every picture** (on by default; Tools › 2 Image). Like a film director,
+  the app plans each picture before drawing:
+  - **Camera distance:** a medium shot (waist up) by default, so faces are large and sharp. Ask for a close-up,
+    portrait, poster or wide scene in your words, or choose it under **Shot**. Several pictures of one prompt get
+    different shots (medium, close-up, low-angle hero), so you have a real choice.
+  - **Traditional costume:** Ram, Sita, Lakshmana, Hanuman, Ravana, Shurpanakha, Krishna, Shiva, Arjuna, sages, kings
+    and queens get their traditional look when your prompt does not describe the clothes. For example, Ram is
+    bare-chested with a dhoti and an angavastram, instead of wearing a shirt. Your own clothes description always wins.
+  - **Light on the face** from the time of day (sunrise, golden hour, night, rain, palace…).
+  - **"No …" phrases are removed** (no cartoon, no text…): picture models read them almost as the thing itself.
+  - **The local AI writer** (when installed) first reads long requests. It unloads right after, so the picture model
+    has the memory.
+  - **🧠 Show plan** shows what will be drawn before drawing; after drawing, the plan is shown under the prompt.
+- "Make a video" also thinks first for every scene picture.
+
 ## 1.12.1 — 2026-11-28
 - **Best quality uses 2 GB less memory** (8.5 → 6.5 GB while drawing). The part that reads the prompt and the part
   that draws are no longer in memory at the same time. On a 16 GB laptop with memory at 94%, Windows was swapping to
