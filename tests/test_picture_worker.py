@@ -451,3 +451,20 @@ def test_release_frees_one_compiled_part():
     assert pipe.transformer.request is None and pipe.text_encoder.request == "compiled"
     image_worker.release(None, "transformer")                  # nothing loaded yet: no error
     image_worker.release(pipe, "vae_decoder")                   # part the model does not have: no error
+
+
+def test_edit_sends_the_picture_to_the_best_model(monkeypatch, tmp_path):
+    import io
+    src = tmp_path / "src.png"
+    Image.new("RGB", (1536, 1024), "green").save(src)                    # any size: matched to a picture shape
+    code = GOOD_WORKER.replace("    assert job['cache']", "    assert job['cache'] and job['edit'].endswith('src.png')")
+    srv = _server(monkeypatch, tmp_path, code)
+    monkeypatch.setattr(images, "best_ready", lambda: True)
+    try:
+        png = images.edit(src, "add a crown")
+        assert Image.open(io.BytesIO(png)).size == (1024, 576)           # 3:2 → the closest shape, 16:9
+    finally:
+        srv.stop()
+    monkeypatch.setattr(images, "best_ready", lambda: False)
+    with pytest.raises(RuntimeError, match="Best quality"):
+        images.edit(src, "add a crown")

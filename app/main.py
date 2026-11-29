@@ -257,6 +257,24 @@ def slide_from_media(pid, sid):
     return jsonify(proj)
 
 
+@app.post("/api/tools/media/images/<name>/edit")
+def tool_image_edit(name):
+    """Edit a picture with words (dress, background, jewellery, hair, look…) as a background job."""
+    from .ai import images
+    try:
+        tools.media_path("images", name)
+    except (ValueError, FileNotFoundError):
+        abort(404)
+    b = request.json or {}
+    text = str(b.get("prompt") or "").strip()[:1500]
+    if not text:
+        abort(400, "Write what to change, e.g. “change the dress to royal blue silk”.")
+    if not images.status()["available"] or not images.best_ready():
+        abort(400, "Editing pictures needs Best quality (FLUX.2): download it in Tools › 2 Image first.")
+    return _tool_job(lambda progress, cancelled: tools.edit_picture(
+        name, text, b.get("n") or 1, lambda f, m: progress("Editing the picture", f, m), cancelled))
+
+
 @app.post("/api/tools/cancel")
 def tool_cancel():
     """The Stop button: stop the running tool (pictures stop at once; finished ones are kept)."""

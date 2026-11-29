@@ -114,7 +114,8 @@ def _flux2(model, cfg):
     def reshape_transformer(self, m, batch_size=-1, height=-1, width=-1, *a, **kw):
         if height <= 0 or width <= 0:
             return m
-        packed = (height // 16) * (width // 16)
+        # editing: the picture being edited is added to the sequence (same size) as a reference
+        packed = (height // 16) * (width // 16) * (1 + getattr(self, "dtc_refs", 0))
         size = {"hidden_states": [1, packed, -1], "encoder_hidden_states": [1, -1, -1], "timestep": [1],
                 "img_ids": [packed, -1], "txt_ids": [-1, -1]}
         shapes = {}
@@ -262,11 +263,23 @@ def load(model, width, height, prefer_gpu=True, cache=""):
     raise last
 
 
-def make(pipe, prompt, width, height, steps, seed):
+def make(pipe, prompt, width, height, steps, seed, image=None):
+    """Draw one picture. image = a picture to edit (FLUX.2 only): the prompt says what to change."""
     import torch
     gen = torch.Generator().manual_seed(int(seed)) if seed is not None else None
     guidance = GUIDANCE.get(getattr(pipe, "dtc_kind", "sd"), 1.5)
     extra = {"negative_prompt": NEGATIVE} if guidance > 1 else {}
+    if image is not None:
+        from PIL import Image
+        src = Image.open(image).convert("RGB")
+        # same size as the result: the reference takes exactly as many places in the model as the new picture
+        sw, sh = src.size
+        scale = max(width / sw, height / sh)
+        src = src.resize((max(width, round(sw * scale)), max(height, round(sh * scale))), Image.LANCZOS)
+        x, y = (src.width - width) // 2, (src.height - height) // 2
+        extra["image"] = src.crop((x, y, x + width, y + height))
+        return pipe(prompt=prompt, width=width, height=height, num_inference_steps=int(steps or 4),
+                    guidance_scale=guidance, generator=gen, **extra).images[0]
     return pipe(prompt=prompt + STYLE, width=width, height=height, num_inference_steps=int(steps or 4),
                 guidance_scale=guidance, generator=gen, **extra).images[0]
 
@@ -281,7 +294,13 @@ def run(job, state=None):
     if state.get("pipe") is None or state.get("model") != job["model"]:
         state["pipe"], state["dev"] = load(job["model"], w, h, cache=cache)
         state.update(model=job["model"], size=(w, h))
-    elif state.get("size") != (w, h):
+    refs = 1 if job.get("edit") else 0
+    if job.get("edit") and getattr(state["pipe"], "dtc_kind", "") != "flux2":
+        raise RuntimeError("Editing a picture needs the Best quality model (FLUX.2)")
+    if getattr(state["pipe"], "dtc_refs", 0) != refs:
+        state["pipe"].dtc_refs = refs
+        state["size"] = None                         # editing adds the picture to the model's input: re-shape
+    if state.get("size") != (w, h):
         t = time.time()
         reshape(state["pipe"], w, h)
         state["pipe"].compile()
@@ -291,7 +310,7 @@ def run(job, state=None):
     for n, it in enumerate(items):
         seed = int(job["seed"]) + n if job.get("seed") is not None else None
         try:
-            img = make(state["pipe"], it["prompt"], w, h, job.get("steps"), seed)
+            img = make(state["pipe"], it["prompt"], w, h, job.get("steps"), seed, job.get("edit"))
             if is_black(img) and state["dev"] != "CPU":
                 raise RuntimeError("the picture came out black")
         except Exception as e:                       # noqa: BLE001 — the graphics card failed while drawing
@@ -299,7 +318,11 @@ def run(job, state=None):
                 raise
             say(f"WARN drawing on {state['dev']} failed ({type(e).__name__}: {str(e)[:200]}); switching to CPU")
             state["pipe"], state["dev"] = load(job["model"], w, h, prefer_gpu=False, cache=cache)
-            img = make(state["pipe"], it["prompt"], w, h, job.get("steps"), seed)
+            if refs:
+                state["pipe"].dtc_refs = refs
+                reshape(state["pipe"], w, h)
+                state["pipe"].compile()
+            img = make(state["pipe"], it["prompt"], w, h, job.get("steps"), seed, job.get("edit"))
         img.save(it["out"])
         say(f"PROGRESS {n + 1} {len(items)}")
 

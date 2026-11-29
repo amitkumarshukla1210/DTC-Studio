@@ -102,6 +102,7 @@ function renderMedia() {
       <div class="pic-tags">${f.tags.map((t) => `<span class="tag">${esc(t)}<button data-untag="${esc(f.name)}|${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join("")}
         ${addable.length ? `<select data-addtag="${esc(f.name)}" aria-label="Add a character or place"><option value="">＋ who / where</option>${addable.map((r) => `<option>${esc(r.tag)}</option>`).join("")}</select>` : ""}</div>
       <figcaption>
+      <button class="btn btn-outline small" data-picedit="${esc(f.name)}" title="Change the dress, background, jewellery, hair… with words">✏️ Edit</button>
       <button class="btn btn-outline small" data-clip="${esc(f.name)}" title="Make an animated clip">🎬 Clip</button>
       ${mine.length ? `<button class="btn btn-outline small" data-portrait="${esc(f.name)}" title="Use as the main picture of ${esc(mine[0].tag)}">⭐ ${esc(mine[0].tag)}</button>` : ""}
       <a class="btn btn-outline small" href="${f.url}?dl=1" title="Download">⬇</a>
@@ -141,6 +142,46 @@ function showViewer() {
 }
 function moveViewer(step) { viewAt = (viewAt + step + viewList.length) % viewList.length; showViewer(); }
 function closeViewer() { $("#viewer").classList.add("hidden"); document.body.style.overflow = ""; }
+
+// ---------- Edit a picture with words ----------
+const EDIT_IDEAS = [
+  ["👘 Dress", "Change his clothes to a royal blue silk dhoti and angavastram with gold embroidery"],
+  ["🏞 Background", "Change the background to a grand palace courtyard with marble pillars and oil lamps"],
+  ["💎 Jewellery", "Add heavy gold temple jewellery: a layered necklace, armbands and earrings with rubies"],
+  ["👑 Crown", "Add an ornate golden crown with rubies and pearls on the head"],
+  ["💇 Hair", "Change the hair to long black hair tied in a top knot with a few loose strands"],
+  ["🌙 Night", "Make it night: moonlight, warm torch light on the face, stars in the sky"],
+  ["😊 Smile", "Give a gentle, calm smile"],
+  ["🎨 Colours", "Make the colours warmer, golden-hour light, cinematic colour grading"],
+];
+let editName = null;
+function openEditor(name) {
+  if (!st.images.best) return toast("Editing needs Best quality (FLUX.2) — click ⬇ Download best quality in 2 Image first", true);
+  editName = name;
+  $("#editSrc").src = `/media/images/${encodeURIComponent(name)}?v=${Date.now()}`;
+  $("#editResults").innerHTML = "";
+  $("#editIdeas").innerHTML = "Ideas: " + EDIT_IDEAS.map(([k, v]) => `<button class="chip small" data-idea="${esc(v)}">${k}</button>`).join("");
+  $("#editor").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  $("#editText").focus();
+}
+function closeEditor() { $("#editor").classList.add("hidden"); document.body.style.overflow = ""; }
+async function runEdit() {
+  const text = $("#editText").value.trim();
+  if (!text) return toast("Write what should change", true);
+  $("#editGo").disabled = true;
+  try {
+    await startJob(`/api/tools/media/images/${encodeURIComponent(editName)}/edit`, { method: "POST",
+      json: { prompt: text, n: +$("#editN").value } }, $("#editProg"));
+    const r = await waitJob($("#editProg"));
+    await refresh(); renderMedia();
+    $("#editResults").innerHTML = (r.images || []).map((n) => `<figure><img src="/media/images/${esc(n)}" alt="Edited picture">
+      <div class="row wrap"><button class="btn btn-primary small" data-editmore="${esc(n)}">✏️ Keep editing this one</button>
+      <a class="btn btn-outline small" href="/media/images/${esc(n)}?dl=1">⬇</a></div></figure>`).join("");
+    toast("Edited — the new picture is also in My pictures");
+  } catch (e) { toast(e.message, !/stopped/i.test(e.message)); }
+  finally { $("#editGo").disabled = false; }
+}
 
 // ---------- Video ----------
 async function makeClip() {
@@ -341,6 +382,21 @@ async function init() {
   $("#clipGo").onclick = makeClip;
   $("#imgGo").onclick = makeImages;
   $("#imgPlanBtn").onclick = previewPlan;
+  $("#editGo").onclick = runEdit;
+  $("#editClose").onclick = closeEditor;
+  $("#viewEdit").onclick = () => {
+    const f = viewList[viewAt]; if (!f) return;
+    const name = f.name || decodeURIComponent((f.url || "").split("/").pop().split("?")[0]);
+    closeViewer(); if (name) openEditor(name);
+  };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#editor").classList.contains("hidden")) closeEditor(); });
+  document.addEventListener("click", (e) => {
+    const ed = e.target.closest("[data-picedit]"); if (ed) return openEditor(ed.dataset.picedit);
+    const idea = e.target.closest("[data-idea]"); if (idea) { $("#editText").value = idea.dataset.idea; return $("#editText").focus(); }
+    const more = e.target.closest("[data-editmore]");
+    if (more) { editName = more.dataset.editmore; $("#editSrc").src = `/media/images/${encodeURIComponent(editName)}`;
+      $("#editResults").innerHTML = ""; $("#editText").value = ""; $("#editText").focus(); }
+  });
   $("#hdGet").onclick = () => getModel("hd", $("#hdGet"));
   $("#bestGet").onclick = () => getModel("best", $("#bestGet"));
   $("#imgCheck").onclick = async () => {
