@@ -201,10 +201,11 @@ def _smooth(env, ms=180):
     return np.concatenate([out, np.full(len(env) - len(out), out[-1] if len(out) else 1)])
 
 
-def mix(plan, total, out_wav):
+def mix(plan, total, out_wav, levels=None):
     """Voices on top; sound effects; ambience under everything; music beds that duck under the voices and
     change with the mood of each shot (with crossfades). Writes a 48 kHz stereo WAV."""
     from .ai import library
+    lv = {"music": 1.0, "ambience": 1.0, "effects": 1.0, **(levels or {})}
     n = int((total + 1) * SR)
     voice = np.zeros(n, dtype=np.float32)
     fx = np.zeros(n, dtype=np.float32)
@@ -264,9 +265,9 @@ def mix(plan, total, out_wav):
     speaking = _smooth((np.abs(voice) > 0.01).astype(np.float32), 250)
     duck = 1.0 - 0.62 * np.clip(speaking * 3, 0, 1)
     out = np.zeros((n, 2), dtype=np.float32)
-    out += music * (0.42 * duck)[:, None]
-    out += (amb * (0.55 + 0.45 * duck))[:, None]
-    out += (fx * 0.9)[:, None]
+    out += music * (0.42 * lv["music"] * duck)[:, None]
+    out += (amb * lv["ambience"] * (0.55 + 0.45 * duck))[:, None]
+    out += (fx * 0.9 * lv["effects"])[:, None]
     out += (voice * 1.0)[:, None]
     peak = np.max(np.abs(out)) + 1e-9
     out = np.tanh(out / peak * 1.4) / np.tanh(1.4) * 0.92        # gentle limiter
@@ -322,9 +323,16 @@ def _ease(x):
 class Shot:
     """One shot's picture prepared for fast framing (a bigger copy to move the camera over)."""
 
-    def __init__(self, path, move, seed):
-        from PIL import Image
-        im = Image.open(path).convert("RGB")
+    def __init__(self, path, move, seed, label=""):
+        from PIL import Image, ImageDraw
+        if Path(path).exists():
+            im = Image.open(path).convert("RGB")
+        else:                                            # not drawn yet (preview): a grey card with the shot's text
+            im = Image.new("RGB", (W, H), (58, 64, 76))
+            d = ImageDraw.Draw(im)
+            f = _font(int(H * 0.04))
+            for n, line in enumerate(_wrap(d, label, f, int(W * 0.8))[:6]):
+                d.text((W // 2, int(H * 0.3) + n * int(f.size * 1.4)), line, font=f, fill=(220, 226, 236), anchor="mt")
         self.big = im.resize((int(W * 1.22), int(H * 1.22)), Image.LANCZOS)
         self.move = move
         self.rng = np.random.default_rng(seed)
@@ -505,21 +513,42 @@ def _subtitle(canvas, text, area, a=1.0, portrait=False):
     canvas.alpha_composite(layer)
 
 
+class _Preview:
+    """A quick low-resolution draft: half size, 12 frames a second, fast encoding."""
+
+    def __enter__(self):
+        global W, H, VW, VH, FPS
+        self.saved = (W, H, VW, VH, FPS)
+        W, H, VW, VH, FPS = 960, 540, 540, 960, 12
+
+    def __exit__(self, *a):
+        global W, H, VW, VH, FPS
+        W, H, VW, VH, FPS = self.saved
+
+
 def render(fid, story, plan, total, audio, vertical=False, progress=lambda f, m: None, cancelled=lambda: False,
-           subtitles=True):
+           subtitles=None, preview=False):
     """Draw every frame (camera move, overlays, titles, subtitles, grain) and encode with the mixed audio."""
+    if preview:
+        with _Preview():
+            return render(fid, story, plan, total, audio, vertical, progress, cancelled, subtitles, preview=None)
     from PIL import Image
     from .ffmpeg_utils import ffmpeg_bin
+    if subtitles is None:
+        subtitles = (story.get("mix") or {}).get("subtitles", True)
     d = folder(fid)
-    out = tools._dir("videos") / f"film_{fid}_{'9x16' if vertical else '16x9'}.mp4"
+    out = (d / "preview.mp4") if preview is None else \
+        tools._dir("videos") / f"film_{fid}_{'9x16' if vertical else '16x9'}.mp4"
     tmp = out.with_suffix(".part.mp4")
     size = (VW, VH) if vertical else (W, H)
     cmd = [ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}",
            "-r", str(FPS), "-i", "-", "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset",
-           "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
+           "ultrafast" if preview is None else "medium", "-crf", "28" if preview is None else "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
            "-movflags", "+faststart", str(tmp)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    shots = [Shot(d / "shots" / f"{p['shot']['id']}.png", p["shot"].get("move", "push"), k) for k, p in enumerate(plan)]
+    shots = [Shot(d / "shots" / f"{p['shot']['id']}.png", p["shot"].get("move", "push"), k,
+                  f"Shot {k + 1} · {p['shot'].get('who') or 'scene'} — not drawn yet. {p['shot'].get('pic', '')}")
+             for k, p in enumerate(plan)]
     grain, vig = _grain(), _vignette()
     black = Image.new("RGB", (W, H), (0, 0, 0))
     n = int(total * FPS)
@@ -618,7 +647,7 @@ def make(fid, progress=lambda stage, f, m: None, cancelled=lambda: False, format
     plan, total = timeline(story, voices)
     progress("3/4 Sound", 0.66, "Mixing voices, ambience, effects and music")
     audio = d / "mix.wav"
-    mix(plan, total, audio)
+    mix(plan, total, audio, story.get("mix"))
     write_srt(plan, d / "subtitles_hi.srt")
     out = {"seconds": round(total, 1)}
     share = 0.33 / max(1, len(formats))
@@ -631,3 +660,37 @@ def make(fid, progress=lambda stage, f, m: None, cancelled=lambda: False, format
         out["9x16" if fmt == "9:16" else "16x9"] = f"/media/videos/{v.name}"
     (d / "result.json").write_text(json.dumps(out), encoding="utf-8")
     return out
+
+
+def preview(fid, progress=lambda stage, f, m: None, cancelled=lambda: False):
+    """A quick draft of the edit (half size, 12 fps) with the shots drawn so far — the others show as grey cards.
+    Voices are made if needed. Takes a few minutes instead of the full render's half hour."""
+    from .video import Cancelled
+    story = load(fid)
+    d = folder(fid)
+    voices = make_voices(fid, story, lambda f, m: progress("Hindi voices", f * 0.3, m), cancelled)
+    if cancelled():
+        raise Cancelled()
+    plan, total = timeline(story, voices)
+    progress("Sound", 0.32, "Mixing")
+    mix(plan, total, d / "mix_preview.wav", story.get("mix"))
+    v = render(fid, story, plan, total, d / "mix_preview.wav", preview=True,
+               progress=lambda f, m: progress("Quick preview", 0.35 + f * 0.65, m), cancelled=cancelled)
+    if v is None:
+        raise Cancelled()
+    return {"preview": f"/media/films/{fid}/preview.mp4", "seconds": round(total, 1)}
+
+
+def set_shot_picture(fid, sid, file_storage):
+    """Use your own picture (or a frame from elsewhere) for a shot; it is fitted to 16:9."""
+    from PIL import Image
+    if not re.fullmatch(r"[\w-]{1,60}", sid or ""):
+        raise ValueError("bad shot id")
+    im = Image.open(file_storage.stream).convert("RGB")
+    tw, th = 1024, 576
+    scale = max(tw / im.width, th / im.height)
+    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+    x, y = (im.width - tw) // 2, (im.height - th) // 2
+    out = folder(fid) / "shots"
+    out.mkdir(parents=True, exist_ok=True)
+    im.crop((x, y, x + tw, y + th)).save(out / f"{sid}.png")

@@ -136,7 +136,7 @@ def test_dub_creates_translated_copy_with_hindi_voice(fake_llm, proj):
     d = dubbing.make_dub(proj, "hi")
     assert d["id"] != proj["id"] and d["name"] == "Design to Cost (Hindi)"
     assert all(s["script"].startswith("[hi] Narration of") for s in d["slides"])
-    assert d["voice"]["engine"] == "espeak" and d["voice"]["lang"].startswith("hi")
+    assert d["voice"]["engine"] in ("espeak", "kokoro") and d["voice"]["lang"].startswith("hi")   # the best installed
     assert P.load(d["id"])["dubbed_from"] == proj["id"]
     assert P.load(proj["id"])["slides"][1]["script"] == "Narration of Steel price impact."   # original untouched
 
