@@ -68,12 +68,14 @@ def _model():
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
-def generate(prompt, system="", json_mode=False, temperature=0.4, timeout=900, num_ctx=None):
+def generate(prompt, system="", json_mode=False, temperature=0.4, timeout=900, num_ctx=None, keep_alive=None):
     # think=False: Qwen 3 and similar models answer directly instead of "thinking" first (older Ollama ignores it)
     payload = {"model": _model(), "prompt": prompt, "system": system, "stream": False, "think": False,
                "options": {"temperature": temperature} | ({"num_ctx": num_ctx} if num_ctx else {})}
     if json_mode:
         payload["format"] = "json"
+    if keep_alive is not None:          # 0 = unload right after answering (frees memory for the picture model)
+        payload["keep_alive"] = keep_alive
     try:
         out = _request("/api/generate", payload, timeout=timeout)
     except (urllib.error.URLError, OSError) as e:

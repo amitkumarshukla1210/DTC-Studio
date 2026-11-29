@@ -68,3 +68,7 @@
 .hd-offer { display: grid; gap: 6px; padding: 12px 14px; margin: 10px 0; border: 1px solid #f0c36d; border-radius: 10px;
   background: #fff8e8; color: #4a3500; }
 .hd-offer .btn { justify-self: start; }
+
+.check.think { display: block; margin: 10px 0; }
+.plan-box { margin: 10px 0; padding: 12px 14px; border: 1px solid #c9d7f0; border-radius: 10px; background: #f3f7ff; }
+.plan-box pre { white-space: pre-wrap; margin: 6px 0 0; font-size: 13px; max-height: 260px; overflow: auto; }

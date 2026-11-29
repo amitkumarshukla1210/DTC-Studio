@@ -76,6 +76,7 @@
       <div><label for="imgStyle">Style</label><select id="imgStyle"></select></div>
       <div><label for="imgAspect">Shape</label><select id="imgAspect"><option value="16:9">16:9 · YouTube, films</option><option value="9:16">9:16 · Reels, Shorts</option><option value="1:1">1:1 · square posts</option></select></div>
       <div><label for="imgQuality">Quality</label><select id="imgQuality"><option value="best">Best · FLUX.2 · 1024 px</option><option value="hd">Film quality · 1024 px</option><option value="fast">Fast draft · 768 px</option></select></div>
+      <div><label for="imgShot">Shot</label><select id="imgShot"><option value="auto">Auto · the app chooses</option><option value="closeup">Close-up · face</option><option value="medium">Medium · waist up</option><option value="hero">Hero · low angle</option><option value="wide">Wide · whole scene</option><option value="poster">Poster</option></select></div>
       <div><label for="imgN">How many</label><select id="imgN"><option>1</option><option selected>2</option><option>4</option></select></div>
     </div>
     <div class="hd-offer hidden" id="bestOffer">
@@ -91,7 +92,11 @@
         4.8 GB; after that it works offline, about 10–30 seconds a picture.</span>
       <button class="btn btn-outline small" id="hdGet">⬇ Download film quality</button>
     </div>
+    <label class="check think"><input type="checkbox" id="imgThink" checked> 🧠 <b>Think first</b> — plan the camera
+      distance, traditional costume and light on the face before drawing (like a film director)</label>
+    <div class="plan-box hidden" id="imgPlan"><b>🧠 The plan</b><div class="muted" id="imgPlanInfo"></div><pre></pre></div>
     <div class="row wrap"><button class="btn btn-primary" id="imgGo">🖼 Create</button>
+      <button class="btn btn-outline" id="imgPlanBtn" title="See what will be drawn, without drawing">🧠 Show plan</button>
       <button class="btn btn-outline" id="imgCheck" title="Test the picture creator and show a report">🔍 Check picture creator</button>
       <span class="muted" id="imgStatus" aria-live="polite"></span></div>
     <p class="muted">Tip: Best quality reads long prompts (about 300 words); Film and Fast read only the first 60–70 words. Put a character's look in <a href="/tools/character">1 Character</a> once, then write short scenes like “@Ram and @Sita in a forest hut at sunset”.</p>
