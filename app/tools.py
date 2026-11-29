@@ -307,6 +307,44 @@ def _draw(images, prompt, aspect, quality, progress, k, n):
                            progress=lambda d, t: progress((k + d) / n, f"Picture {min(k + 1 + d, n)} of {n}"))[0]
 
 
+EDIT_KEEP = "Keep the same person, face, pose, framing, light and everything else exactly the same."
+
+
+def edit_picture(name, instruction, n=1, progress=lambda f, m: None, cancelled=lambda: False):
+    """Edit one of My pictures with words. The original is kept; the edited versions are new pictures with the same
+    @Name tags, so they can be used in videos too."""
+    from . import director
+    from .ai import images
+    src = media_path("images", name)
+    text = director.strip_negatives(expand(instruction.strip()))
+    if not text:
+        raise ValueError("Write what to change, e.g. “change the dress to royal blue silk”.")
+    if "keep" not in text.lower():
+        text = f"{text.rstrip('.')}. {EDIT_KEEP}"
+    info = picture_info(name)
+    tags = list(dict.fromkeys(info.get("tags", []) + tags_in(instruction)))
+    n = max(1, min(4, int(n or 1)))
+    names = []
+    for k in range(n):
+        if cancelled():
+            break
+        progress(k / n, f"Editing — version {k + 1} of {n} (about 2–3 minutes each)")
+        try:
+            png = images.edit(src, text, progress=lambda d, t, k=k: progress((k + d) / n, f"Editing — version {k + 1} of {n}"))
+        except RuntimeError:
+            if cancelled():
+                break
+            raise
+        new = _stamp((_name_part(tags) if tags else "edit") + "_edit", ".png")
+        (_dir("images") / new).write_bytes(png)
+        set_picture(new, tags=tags, prompt=f"✏️ {instruction.strip()[:500]}", edited_from=name)
+        names.append(new)
+    if cancelled():
+        from .video import Cancelled
+        raise Cancelled()
+    return {"images": names, "from": name}
+
+
 def save_upload(file_storage, tags=None):
     ext = Path(file_storage.filename or "").suffix.lower()
     if ext not in (".png", ".jpg", ".jpeg", ".webp"):

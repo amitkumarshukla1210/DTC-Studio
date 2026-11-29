@@ -277,3 +277,30 @@ def test_without_a_window_messages_go_to_the_log(monkeypatch, tmp_path):
     print("hello from the background")
     sys.stdout.flush()
     assert "hello from the background" in (tmp_path / "models" / "logs" / "app.log").read_text()
+
+
+def test_edit_a_picture_with_words(client, monkeypatch):
+    ram = tools.save_ref("characters", "Ram", "prince")
+    r = client.post("/api/tools/upload", data={"file": (_png(), "ram.png")}, content_type="multipart/form-data")
+    name = r.get_json()["name"]
+    tools.set_picture(name, tags=["@Ram"])
+    seen = {}
+
+    def fake_edit(src, text, seed=None, progress=lambda d, t: None):
+        seen.update(src=str(src), text=text)
+        return _png("#aa2222").getvalue()
+    monkeypatch.setattr(images, "edit", fake_edit)
+    out = tools.edit_picture(name, "Change the dress to royal blue silk. No text.", n=2)
+    assert len(out["images"]) == 2 and out["from"] == name
+    assert seen["src"].endswith(name) and "royal blue" in seen["text"] and "Keep the same person" in seen["text"]
+    assert "no text" not in seen["text"].lower()
+    for n in out["images"]:
+        info = tools.picture_info(n)
+        assert info["tags"] == ["@Ram"] and info["edited_from"] == name and n.startswith("Ram_edit")
+    assert tools.picture_info(name)                                         # the original is kept
+    monkeypatch.setattr(images, "best_ready", lambda: False)
+    monkeypatch.setattr(images, "status", lambda: {"available": True, "info": "ok"})
+    r = client.post(f"/api/tools/media/images/{name}/edit", json={"prompt": "add a crown"})
+    assert r.status_code == 400 and "Best quality" in r.get_json()["error"]
+    assert client.post("/api/tools/media/images/nothere.png/edit", json={"prompt": "x"}).status_code == 404
+    tools.delete_ref("characters", ram["id"])

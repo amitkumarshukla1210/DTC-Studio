@@ -142,7 +142,32 @@
   <button class="view-btn view-prev" id="viewPrev" aria-label="Previous picture (←)">‹</button>
   <button class="view-btn view-next" id="viewNext" aria-label="Next picture (→)">›</button>
   <div class="view-bar"><span id="viewTags"></span><span id="viewText"></span><span id="viewCount"></span>
+    <button class="btn btn-outline small" id="viewEdit">✏️ Edit</button>
     <a class="btn btn-primary small" id="viewDl" href="#">⬇ Download</a></div>
+</div>
+<div id="editor" class="viewer editor hidden" role="dialog" aria-modal="true" aria-label="Edit a picture with words">
+  <div class="edit-card">
+    <div class="edit-head"><b>✏️ Edit this picture with words</b>
+      <button class="btn btn-outline small" id="editClose" aria-label="Close">✕ Close</button></div>
+    <div class="edit-body">
+      <div class="edit-pics"><figure><img id="editSrc" alt="The picture to edit"><figcaption class="muted">Picture you edit</figcaption></figure>
+        <div id="editResults"></div></div>
+      <div class="edit-form">
+        <label for="editText">What should change?</label>
+        <textarea id="editText" rows="4" placeholder="e.g. Change his dhoti and angavastram to royal blue silk with gold embroidery"></textarea>
+        <div class="refs-row" id="editIdeas"></div>
+        <div class="row wrap">
+          <label for="editN" class="muted">Versions</label>
+          <select id="editN"><option>1</option><option>2</option></select>
+          <button class="btn btn-primary" id="editGo">✏️ Edit picture</button>
+        </div>
+        <p class="muted">Change one or two things at a time (dress, background, jewellery, hair, crown, expression,
+          time of day). The face, pose and the rest stay the same. The original is kept; each edit is saved as a new
+          picture in My pictures with the same @Name. About 2–3 minutes per version (Best quality).</p>
+        <div class="progress hidden" id="editProg"><div class="bar"><div></div></div><p class="muted"></p></div>
+      </div>
+    </div>
+  </div>
 </div>
 <footer><div class="footnote">© Design Studio · Tools · version {{ version }} · runs offline on this laptop</div></footer>
 <div id="toast" class="toast hidden"></div>

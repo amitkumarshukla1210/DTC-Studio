@@ -269,6 +269,28 @@ def finish(png_bytes):
     return buf.getvalue()
 
 
+def edit(source, instruction, seed=None, progress=lambda done, total: None):
+    """Edit a picture with words (FLUX.2 Best quality): change the dress, background, jewellery, hair…; the rest
+    stays. The result has the source's shape (16:9, 9:16 or 1:1, whichever is closest)."""
+    from PIL import Image
+    if not best_ready():
+        raise RuntimeError("Editing pictures needs Best quality (FLUX.2): download it in Tools › 2 Image first.")
+    with Image.open(source) as im:
+        ratio = im.width / im.height
+    aspect = min(SIZES_HD, key=lambda a: abs(SIZES_HD[a][0] / SIZES_HD[a][1] - ratio))
+    w, h = SIZES_HD[aspect]
+    dw, dh = draw_size(w, h)
+    with tempfile.TemporaryDirectory() as td:
+        out = str(Path(td) / "edit.png")
+        CACHE.mkdir(parents=True, exist_ok=True)
+        ok, log = SERVER.job({"model": model_path(BEST_MODEL), "width": dw, "height": dh, "steps": STEPS["best"],
+                              "seed": seed, "cache": str(CACHE), "edit": str(source),
+                              "items": [{"prompt": instruction, "out": out}]}, progress)
+        if not ok:
+            raise RuntimeError("Editing the picture failed.\n" + _explain(log))
+        return finish(_trim(Path(out).read_bytes(), w, h))
+
+
 def generate(prompts, aspect="16:9", seed=None, steps=None, progress=lambda done, total: None, quality=None):
     """Make one PNG per prompt. Returns a list of PNG bytes. The first picture after starting the app loads the
     model (about a minute, more the very first time); later ones only draw.

@@ -6,6 +6,17 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.15.0 — 2026-11-29
+- **✏️ Edit a picture with words.** Under every picture (and in the full-screen view) click **✏️ Edit**, then write
+  what should change: the dress, background, jewellery, crown, hair, expression, time of day, colours. The face,
+  pose and the rest stay the same.
+  - Quick ideas: 👘 Dress, 🏞 Background, 💎 Jewellery, 👑 Crown, 💇 Hair, 🌙 Night, 😊 Smile, 🎨 Colours.
+  - The original is kept. Each edit is saved as a new picture in My pictures with the same @Name, so you can use
+    it in videos. **✏️ Keep editing this one** chains edits (first the dress, then the crown, …).
+  - Uses the Best quality model (FLUX.2), offline: about 2–3 minutes per version. Change one or two things at a
+    time for the best result. Big changes to the body (height, build) work less well than clothes and background.
+  - ⏹ Stop works here too.
+
 ## 1.14.0 — 2026-11-29
 - **New name: Design Studio** (was "Design to Cost") in the header, sidebar, page titles, footers and messages.
   Your sample texts about Design to Cost (voice test, example scripts) are unchanged.
