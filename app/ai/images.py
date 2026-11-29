@@ -269,7 +269,10 @@ def finish(png_bytes):
     return buf.getvalue()
 
 
-def edit(source, instruction, seed=None, progress=lambda done, total: None):
+SIZES_QUICK = {"16:9": (768, 432), "9:16": (432, 768), "1:1": (768, 768)}   # quick edit: about 2x faster
+
+
+def edit(source, instruction, seed=None, progress=lambda done, total: None, size="quick"):
     """Edit a picture with words (FLUX.2 Best quality): change the dress, background, jewellery, hair…; the rest
     stays. The result has the source's shape (16:9, 9:16 or 1:1, whichever is closest)."""
     from PIL import Image
@@ -278,7 +281,7 @@ def edit(source, instruction, seed=None, progress=lambda done, total: None):
     with Image.open(source) as im:
         ratio = im.width / im.height
     aspect = min(SIZES_HD, key=lambda a: abs(SIZES_HD[a][0] / SIZES_HD[a][1] - ratio))
-    w, h = SIZES_HD[aspect]
+    w, h = (SIZES_QUICK if size == "quick" else SIZES_HD)[aspect]
     dw, dh = draw_size(w, h)
     with tempfile.TemporaryDirectory() as td:
         out = str(Path(td) / "edit.png")
@@ -288,7 +291,14 @@ def edit(source, instruction, seed=None, progress=lambda done, total: None):
                               "items": [{"prompt": instruction, "out": out}]}, progress)
         if not ok:
             raise RuntimeError("Editing the picture failed.\n" + _explain(log))
-        return finish(_trim(Path(out).read_bytes(), w, h))
+        png = _trim(Path(out).read_bytes(), w, h)
+        if (w, h) != SIZES_HD[aspect]:               # quick edit: enlarged to the full size, like the other pictures
+            import io
+            from PIL import Image as I
+            buf = io.BytesIO()
+            I.open(io.BytesIO(png)).convert("RGB").resize(SIZES_HD[aspect], I.LANCZOS).save(buf, "PNG")
+            png = buf.getvalue()
+        return finish(png)
 
 
 def generate(prompts, aspect="16:9", seed=None, steps=None, progress=lambda done, total: None, quality=None):

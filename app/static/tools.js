@@ -165,14 +165,17 @@ function openEditor(name) {
   document.body.style.overflow = "hidden";
   $("#editText").focus();
 }
-function closeEditor() { $("#editor").classList.add("hidden"); document.body.style.overflow = ""; }
+function closeEditor() {
+  $("#editor").classList.add("hidden"); document.body.style.overflow = "";
+  if ($("#editGo").disabled) toast("The edit continues in the background — it will appear in My pictures when it is done");
+}
 async function runEdit() {
   const text = $("#editText").value.trim();
   if (!text) return toast("Write what should change", true);
   $("#editGo").disabled = true;
   try {
     await startJob(`/api/tools/media/images/${encodeURIComponent(editName)}/edit`, { method: "POST",
-      json: { prompt: text, n: +$("#editN").value } }, $("#editProg"));
+      json: { prompt: text, n: +$("#editN").value, size: $("#editSize").value } }, $("#editProg"));
     const r = await waitJob($("#editProg"));
     await refresh(); renderMedia();
     $("#editResults").innerHTML = (r.images || []).map((n) => `<figure><img src="/media/images/${esc(n)}" alt="Edited picture">

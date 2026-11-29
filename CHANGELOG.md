@@ -6,6 +6,14 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.15.1 — 2026-11-29
+- **✏️ Quick edit, about 2× faster** (the new default under **Speed**): the edit is drawn at 768 px and enlarged
+  to 1024 px. Measured: 92 seconds instead of 164 for the same edit. **Full detail** stays available.
+- The first edit after starting the app also prepares the model once (a few minutes); the progress line now says
+  so. Later edits skip that step.
+- Closing the edit panel (or the browser) while it works: a message confirms that the edit continues in the
+  background, and the result appears in My pictures.
+
 ## 1.15.0 — 2026-11-29
 - **✏️ Edit a picture with words.** Under every picture (and in the full-screen view) click **✏️ Edit**, then write
   what should change: the dress, background, jewellery, crown, hair, expression, time of day, colours. The face,

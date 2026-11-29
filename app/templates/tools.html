@@ -157,13 +157,17 @@
         <textarea id="editText" rows="4" placeholder="e.g. Change his dhoti and angavastram to royal blue silk with gold embroidery"></textarea>
         <div class="refs-row" id="editIdeas"></div>
         <div class="row wrap">
+          <label for="editSize" class="muted">Speed</label>
+          <select id="editSize"><option value="quick">Quick · about 2× faster</option><option value="full">Full detail · slower</option></select>
           <label for="editN" class="muted">Versions</label>
           <select id="editN"><option>1</option><option>2</option></select>
           <button class="btn btn-primary" id="editGo">✏️ Edit picture</button>
         </div>
         <p class="muted">Change one or two things at a time (dress, background, jewellery, hair, crown, expression,
           time of day). The face, pose and the rest stay the same. The original is kept; each edit is saved as a new
-          picture in My pictures with the same @Name. About 2–3 minutes per version (Best quality).</p>
+          picture in My pictures with the same @Name. The first edit after starting the app also prepares the model
+          (a few minutes, once). You can close this panel or the browser: the edit continues in the background and
+          appears in My pictures.</p>
         <div class="progress hidden" id="editProg"><div class="bar"><div></div></div><p class="muted"></p></div>
       </div>
     </div>

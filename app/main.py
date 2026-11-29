@@ -272,7 +272,8 @@ def tool_image_edit(name):
     if not images.status()["available"] or not images.best_ready():
         abort(400, "Editing pictures needs Best quality (FLUX.2): download it in Tools › 2 Image first.")
     return _tool_job(lambda progress, cancelled: tools.edit_picture(
-        name, text, b.get("n") or 1, lambda f, m: progress("Editing the picture", f, m), cancelled))
+        name, text, b.get("n") or 1, lambda f, m: progress("Editing the picture", f, m), cancelled,
+        size="full" if b.get("size") == "full" else "quick"))
 
 
 @app.post("/api/tools/cancel")

@@ -461,8 +461,10 @@ def test_edit_sends_the_picture_to_the_best_model(monkeypatch, tmp_path):
     srv = _server(monkeypatch, tmp_path, code)
     monkeypatch.setattr(images, "best_ready", lambda: True)
     try:
-        png = images.edit(src, "add a crown")
+        png = images.edit(src, "add a crown", size="full")
         assert Image.open(io.BytesIO(png)).size == (1024, 576)           # 3:2 → the closest shape, 16:9
+        png = images.edit(src, "add a crown")                           # quick: drawn at 768, enlarged to 1024
+        assert Image.open(io.BytesIO(png)).size == (1024, 576)
     finally:
         srv.stop()
     monkeypatch.setattr(images, "best_ready", lambda: False)

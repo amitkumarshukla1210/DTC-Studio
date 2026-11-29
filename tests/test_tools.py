@@ -286,11 +286,12 @@ def test_edit_a_picture_with_words(client, monkeypatch):
     tools.set_picture(name, tags=["@Ram"])
     seen = {}
 
-    def fake_edit(src, text, seed=None, progress=lambda d, t: None):
-        seen.update(src=str(src), text=text)
+    def fake_edit(src, text, seed=None, progress=lambda d, t: None, size="quick"):
+        seen.update(src=str(src), text=text, size=size)
         return _png("#aa2222").getvalue()
     monkeypatch.setattr(images, "edit", fake_edit)
     out = tools.edit_picture(name, "Change the dress to royal blue silk. No text.", n=2)
+    assert seen["size"] == "quick"                                       # quick by default: about 2x faster
     assert len(out["images"]) == 2 and out["from"] == name
     assert seen["src"].endswith(name) and "royal blue" in seen["text"] and "Keep the same person" in seen["text"]
     assert "no text" not in seen["text"].lower()
