@@ -38,7 +38,7 @@ def test_example_story_is_complete():
     ids = [s["id"] for s in story["shots"]]
     assert len(set(ids)) == len(ids)
     for s in story["shots"]:
-        for spk, text in s.get("lines", []):
+        for spk, text, *feel in s.get("lines", []):
             assert spk in story["cast"] and text.strip()
             assert any("ऀ" <= ch <= "ॿ" for ch in text), text      # Hindi (Devanagari)
 

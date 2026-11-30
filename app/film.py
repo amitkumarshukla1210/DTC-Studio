@@ -133,25 +133,74 @@ def _cast(story):
     return cast
 
 
+def _line(item):
+    """A story line: [speaker, text] or [speaker, text, feeling] (the feeling is used by the emotional voices)."""
+    return item[0], item[1], (item[2] if len(item) > 2 else "")
+
+
+def _post(wav, speed, gain):
+    """Speed (atempo) and loudness changes after the voice is made; loudness is normalised first."""
+    import subprocess
+    from .ffmpeg_utils import ffmpeg_bin
+    f = []
+    if abs(speed - 1) > 0.01:
+        f.append(f"atempo={max(0.5, min(2.0, speed)):.3f}")
+    if abs(gain - 1) > 0.01:
+        f.append(f"volume={gain:.2f}")
+    if not f:
+        return
+    tmp = wav.with_suffix(".tmp.wav")
+    subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-i", str(wav), "-af", ",".join(f), str(tmp)], check=True)
+    tmp.replace(wav)
+
+
 def make_voices(fid, story, progress=lambda f, m: None, cancelled=lambda: False):
-    """One WAV per line (reused when the text and voice did not change). Returns {shot id: [(file, seconds)]}."""
+    """One WAV per line (reused when the text, voice and feeling did not change). Lines of the emotional engine
+    (parler) are made together with one model load. Returns {shot id: [(file, seconds, speaker, text)]}."""
+    import hashlib
     from . import tts
     d = folder(fid) / "voice"
     d.mkdir(parents=True, exist_ok=True)
     cast = _cast(story)
     lang = story.get("language", "hi")
-    out = {}
-    lines = [(s["id"], n, spk, text) for s in story["shots"] for n, (spk, text) in enumerate(s.get("lines") or [])]
-    for k, (sid, n, spk, text) in enumerate(lines):
-        if cancelled():
-            return out
+    lines = [(s["id"], n) + _line(it) for s in story["shots"] for n, it in enumerate(s.get("lines") or [])]
+    plan = []
+    for sid, n, spk, text, feel in lines:
         c = cast.get(spk) or cast["N"]
-        key = abs(hash((text, c["voice"], c.get("speed", 1.0)))) % 10 ** 8
-        wav = d / f"{sid}_{n}_{key}.wav"
-        if not wav.exists():
-            progress(k / max(1, len(lines)), f"Voice {k + 1} of {len(lines)} · {c.get('name', spk)}")
-            tts.synthesize(c.get("engine", "kokoro"), text, c["voice"], lang, c.get("speed", 1.0), wav)
-        out.setdefault(sid, []).append((wav, tts.wav_duration(wav), spk, text))
+        eng = c.get("engine", "kokoro")
+        desc = " ".join(x for x in (c["voice"], feel) if x)
+        key = hashlib.sha1(json.dumps([text, eng, desc, c.get("speed", 1.0), c.get("gain", 1.0)],
+                                      ensure_ascii=False).encode()).hexdigest()[:10]
+        plan.append((sid, n, spk, text, c, eng, desc, d / f"{sid}_{n}_{key}.wav"))
+    todo = [p for p in plan if not p[7].exists()]
+    done = [0]
+
+    def step(name):
+        done[0] += 1
+        progress(done[0] / max(1, len(todo)), f"Voice {done[0]} of {len(todo)} · {name}")
+
+    emo = [p for p in todo if p[5] == "parler"]
+    if emo and not cancelled():
+        raws = [(p[3], p[7].with_suffix(".raw.wav"), p[6]) for p in emo]
+        tts.ENGINES["parler"].synth_batch(raws, None, lang, progress=lambda a, b: progress(
+            a / max(1, len(todo)), f"Emotional voice {a} of {b}"), cancelled=cancelled)
+        for (sid, n, spk, text, c, eng, desc, wav), (_, raw, _) in zip(emo, raws):
+            if raw.exists():
+                tts._finish(raw, wav, 1.0, True)
+                _post(wav, float(c.get("speed", 1.0)), float(c.get("gain", 1.0)))
+                done[0] += 1
+    for sid, n, spk, text, c, eng, desc, wav in todo:
+        if cancelled():
+            break
+        if eng == "parler":
+            continue
+        step(c.get("name", spk))
+        tts.synthesize(eng, text, c["voice"], lang, c.get("speed", 1.0), wav)
+        _post(wav, 1.0, float(c.get("gain", 1.0)))
+    out = {}
+    for sid, n, spk, text, c, eng, desc, wav in plan:
+        if wav.exists():
+            out.setdefault(sid, []).append((wav, tts.wav_duration(wav), spk, text))
     return out
 
 
