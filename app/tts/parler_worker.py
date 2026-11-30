@@ -36,7 +36,16 @@ def main():
             with torch.no_grad():
                 a = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
                                    prompt_input_ids=t.input_ids, prompt_attention_mask=t.attention_mask)
-            out.append(a.cpu().numpy().squeeze().astype("float32"))
+            wav = np.atleast_1d(a.cpu().numpy().squeeze().astype("float32"))
+            if wav.size < sr * 0.2:                       # nothing came out (a very short line): try again
+                torch.manual_seed(int(it.get("seed", 7)) + k + 100)
+                with torch.no_grad():
+                    a = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
+                                       prompt_input_ids=t.input_ids, prompt_attention_mask=t.attention_mask)
+                wav = np.atleast_1d(a.cpu().numpy().squeeze().astype("float32"))
+            if wav.size < sr * 0.2:
+                wav = np.zeros(int(sr * 0.3), dtype="float32")
+            out.append(wav)
             if k < len(parts) - 1:
                 out.append(np.zeros(int(sr * 0.25), dtype="float32"))
         sf.write(it["out"], np.concatenate(out), sr)
