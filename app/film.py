@@ -182,8 +182,10 @@ def make_voices(fid, story, progress=lambda f, m: None, cancelled=lambda: False)
     emo = [p for p in todo if p[5] == "parler"]
     if emo and not cancelled():
         raws = [(p[3], p[7].with_suffix(".raw.wav"), p[6]) for p in emo]
-        tts.ENGINES["parler"].synth_batch(raws, None, lang, progress=lambda a, b: progress(
-            a / max(1, len(todo)), f"Emotional voice {a} of {b}"), cancelled=cancelled)
+        missing = [r for r in raws if not r[1].exists()]          # lines made before a stop are kept
+        if missing:
+            tts.ENGINES["parler"].synth_batch(missing, None, lang, progress=lambda a, b: progress(
+                a / max(1, len(todo)), f"Emotional voice {a} of {b}"), cancelled=cancelled)
         for (sid, n, spk, text, c, eng, desc, wav), (_, raw, _) in zip(emo, raws):
             if raw.exists():
                 tts._finish(raw, wav, 1.0, True)
