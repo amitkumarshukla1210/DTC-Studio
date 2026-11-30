@@ -57,7 +57,7 @@
    "lines": [
     [
      "N",
-     "दंडक वन अपनी शांत, ऑफ़-द-ग्रिड लाइफ़स्टाइल के लिए मशहूर था।"
+     "दंडक वन अपने शांत और एकांत जीवन के लिए प्रसिद्ध था।"
     ]
    ]
   },
@@ -81,11 +81,11 @@
    "lines": [
     [
      "N",
-     "न ट्रैफ़िक। न नोटिफ़िकेशन। न फ़्री में रुकने वाले इन्फ़्लुएंसर्स।"
+     "न कोई शोर। न कोई सूचना। न मुफ़्त में ठहरने वाले दिखावटी अतिथि।"
     ],
     [
      "N",
-     "कम से कम तब तक... जब तक एक ख़ास रॉयल इन्फ़्लुएंसर वहाँ नहीं पहुँची।"
+     "कम से कम तब तक... जब तक एक विशेष राजकुमारी वहाँ नहीं पहुँची।"
     ]
    ],
    "cut": "dissolve"
@@ -186,7 +186,7 @@
    "lines": [
     [
      "N",
-     "और वहाँ, सुबह की सुनहरी रोशनी में खड़ा था... पूरे जंगल का सबसे एस्थेटिक इंसान।"
+     "और वहाँ, सुबह की सुनहरी धूप में खड़ा था... पूरे वन का सबसे सुंदर पुरुष।"
     ]
    ]
   },
@@ -253,7 +253,7 @@
    "lines": [
     [
      "N",
-     "उसने टाइप किया। डिलीट किया। फिर टाइप किया। तीन इमोजी लगाए... और दो हटा दिए।"
+     "उसने लिखा। मिटाया। फिर लिखा। तीन चिह्न लगाए... और दो हटा दिए।"
     ]
    ]
   },
@@ -319,7 +319,7 @@
    "id": "15_rock",
    "who": "Shurpanakha",
    "move": "push",
-   "pic": "centred in the frame, sitting on a rock beside a forest path, staring at her smartphone, waiting impatiently, tapping her foot",
+   "pic": "centred in the frame, sitting alone on a large rock beside a forest path, both of her hands holding one smartphone on her lap, looking at it impatiently with pursed lips, full body visible, natural anatomy with two arms",
    "music": "desi_comedy",
    "secs": 4,
    "lines": [
@@ -352,7 +352,7 @@
    "lines": [
     [
      "N",
-     "चालीस मिनट बाद। वो अपना प्रोफ़ाइल एनालिटिक्स ग्यारह बार देख चुकी थी।"
+     "चालीस मिनट बाद। वह अपने अनुयायियों की गिनती ग्यारह बार देख चुकी थी।"
     ]
    ],
    "cut": "dissolve",
@@ -425,13 +425,13 @@
    "id": "21_sita",
    "who": "Sita",
    "move": "pan",
-   "pic": "centred in the frame, alone near the thatched hermitage, gracefully arranging wild flowers in a basket, smiling softly towards someone just outside the picture, soft golden afternoon light, forest behind",
+   "pic": "centred in the frame, the only person in the picture, standing alone in front of the thatched hermitage, gracefully arranging wild flowers in a basket held in both hands, gentle smile, soft golden afternoon light, empty forest behind her",
    "music": "desi_calm",
    "secs": 4,
    "lines": [
     [
      "N",
-     "राम ने एक नज़र अपनी पत्नी सीता पर डाली... और शांति से टाइप करने लगे।"
+     "राम ने एक दृष्टि अपनी पत्नी सीता पर डाली... और शांति से उत्तर लिखने लगे।"
     ]
    ],
    "sfx": []
@@ -440,7 +440,7 @@
    "id": "22_rama_type",
    "who": "Ram",
    "move": "push",
-   "pic": "centred in the frame, calmly typing a reply on his smartphone with a composed, faintly amused expression, hermitage behind",
+   "pic": "centred in the frame, completely clean-shaven smooth face with no beard and no moustache, calmly typing a reply on a smartphone held in both hands, composed and faintly amused expression, the thatched forest hermitage behind him",
    "music": "desi_calm",
    "sfx": [
     [
@@ -797,7 +797,7 @@
    "who": null,
    "move": "pullback",
    "end": true,
-   "pic": "Wide shot of the ancient forest at dusk, storm clouds gathering, the small thatched hermitage visible far away by the river, ominous mood, cinematic",
+   "pic": "Wide shot of the ancient forest at dusk with no people anywhere, an empty winding path, storm clouds gathering, the small thatched hermitage visible far away by the river, ominous mood, cinematic",
    "music": "desi_epic",
    "sfx": [
     [
