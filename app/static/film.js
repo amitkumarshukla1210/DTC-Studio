@@ -3,6 +3,8 @@
 let filmId = null;
 let film = null;            // the story being edited
 let filmShotsMade = {};
+let filmClips = {};
+let filmTalking = [];
 let filmDirty = false;
 const MOVES = { push: "Push in", slowzoom: "Slow zoom", hold: "Hold (almost still)", pan: "Pan", track: "Tracking",
   aerial: "Aerial glide", orbit: "Orbit", pullback: "Pull back" };
@@ -30,6 +32,10 @@ async function filmOpen(id) {
   film = r.story;
   film.mix = { music: 1, ambience: 1, effects: 1, subtitles: true, ...(film.mix || {}) };
   filmShotsMade = Object.fromEntries(r.shots.map((s) => [s.id, s.made]));
+  filmClips = Object.fromEntries(r.shots.map((s) => [s.id, s.clip]));
+  filmTalking = r.talking || [];
+  const nc = Object.values(filmClips).filter(Boolean).length;
+  $("#filmTalkInfo").textContent = `${filmTalking.length} speaking shots · ${nc} talking clip(s) imported`;
   filmDirty = false;
   $("#filmBox").classList.remove("hidden");
   $("#filmTitle").textContent = film.title + (film.part ? " — " + film.part : "");
@@ -61,7 +67,8 @@ function filmRender() {
     const made = filmShotsMade[s.id];
     const ovKind = !s.overlay ? "" : s.overlay === "profile" ? "profile" : s.overlay[0];
     return `<div class="film-shot" data-i="${i}">
-      ${made ? `<img src="/media/films/${filmId}/${esc(s.id)}.png?v=${Date.now()}" alt="" loading="lazy">` : `<div class="ph">Shot ${i + 1} — not drawn yet</div>`}
+      ${filmClips[s.id] ? `<video src="/media/films/${filmId}/clips/${esc(s.id)}.mp4" controls muted preload="metadata"></video>`
+        : made ? `<img src="/media/films/${filmId}/${esc(s.id)}.png?v=${Date.now()}" alt="" loading="lazy">` : `<div class="ph">Shot ${i + 1} — not drawn yet</div>`}
       <div class="meta">
         <div class="row wrap"><b>${i + 1}.</b>
           <button class="btn btn-outline small" data-fe="up" title="Move earlier">↑</button>
@@ -87,6 +94,8 @@ function filmRender() {
           <select data-addsfx><option value="">＋ sound</option>${SFX.map((x) => `<option>${x}</option>`).join("")}</select></div>
         <div class="row wrap">
           ${made ? `<button class="btn btn-outline small" data-filmredo="${esc(s.id)}" title="Draw this shot again next time">↻ Draw again</button>` : ""}
+          ${filmClips[s.id] ? `<span class="muted small">🗣 talking clip</span><button class="btn btn-outline small danger" data-clipdel="${esc(s.id)}" title="Use the still picture again">✕ Clip</button>`
+            : filmTalking.includes(s.id) ? `<span class="muted small" title="Can get a talking clip">🗣?</span>` : ""}
           <label class="btn btn-outline small">⬆ My own picture<input type="file" accept="image/*" class="visually-hidden" data-shotpic="${esc(s.id)}"></label>
         </div>
       </div></div>`;
@@ -136,6 +145,9 @@ document.addEventListener("click", async (e) => {
   if (redo) { await api(`/api/films/${filmId}/shots/${redo.dataset.filmredo}/redo`, { method: "POST" });
     filmShotsMade[redo.dataset.filmredo] = false; filmRender();
     return toast("This shot will be drawn again when you click Make the film"); }
+  const cd = e.target.closest("[data-clipdel]");
+  if (cd) { await api(`/api/films/${filmId}/shots/${cd.dataset.clipdel}/clip`, { method: "DELETE" });
+    return filmOpen(filmId); }
   const card = e.target.closest(".film-shot");
   const fe = e.target.closest("[data-fe]");
   if (fe && film) {
@@ -161,6 +173,13 @@ document.addEventListener("change", async (e) => {
   const t = e.target, card = t.closest(".film-shot");
   if (t.dataset.mix) {
     film.mix[t.dataset.mix] = t.type === "checkbox" ? t.checked : +t.value; return filmChanged();
+  }
+  if (t.id === "filmTalkImport" && t.files[0]) {
+    const fd = new FormData(); fd.append("file", t.files[0]);
+    try { const r = await api(`/api/films/${filmId}/talking/import`, { method: "POST", body: fd });
+      toast(`${r.imported.length} talking clip(s) added — click Make the film or Quick preview`); await filmOpen(filmId); }
+    catch (err) { toast(err.message, true); }
+    t.value = ""; return;
   }
   if (t.dataset.shotpic) {
     const fd = new FormData(); fd.append("file", t.files[0]);
@@ -196,6 +215,15 @@ if (document.body.dataset.tool === "film") {
       "Your film is ready — it is also in My media");
   };
   $("#filmPreview").onclick = () => filmRun(`/api/films/${filmId}/preview`, {}, "Preview ready — shots not drawn yet show as grey cards");
+  $("#filmTalkExport").onclick = async () => {
+    if (filmDirty) await filmSave();
+    try {
+      await startJob(`/api/films/${filmId}/talking/export`, { method: "POST", json: {} }, $("#filmProg"));
+      const r = await waitJob($("#filmProg"));
+      toast(`${r.shots} speaking shots (${r.minutes} min) ready`);
+      location.href = r.zip;
+    } catch (err) { toast(err.message, !/stopped/i.test(err.message)); }
+  };
   $("#filmSaveEdits").onclick = async () => { try { await filmSave(); toast("Changes saved"); } catch (err) { toast(err.message, true); } };
   $("#filmSave").onclick = async () => {
     try { film = JSON.parse($("#filmJson").value); } catch (err) { return toast("The story text has a mistake: " + err.message, true); }

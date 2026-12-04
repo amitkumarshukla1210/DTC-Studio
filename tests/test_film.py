@@ -117,3 +117,54 @@ def test_film_api_examples_editing_and_own_pictures(isolated):
     assert c.post(f"/api/films/{fid}/shots/{sid}/redo").status_code == 200
     assert not (film.folder(fid) / "shots" / f"{sid}.png").exists()
     assert c.get("/api/films/nope/../x").status_code in (404, 400)
+
+
+def test_talking_export_import_and_edit_with_a_clip(isolated, tmp_path, monkeypatch):
+    import json as _json
+    import subprocess
+    import zipfile
+    from werkzeug.datastructures import FileStorage
+    from app.ffmpeg_utils import ffmpeg_bin
+    story = {"title": "Talk", "cast": {"N": {"name": "Narrator"}, "S": {"name": "Shurpanakha"}},
+             "shots": [{"id": "a", "who": None, "secs": 2, "lines": [["N", "कहानी"]]},
+                       {"id": "b", "who": "Shurpanakha", "secs": 2, "lines": [["N", "देखो"], ["S", "हैलो!"]]},
+                       {"id": "c", "secs": 1, "end": True}]}
+    assert [s["id"] for s, _ in film.talking_shots(story)] == ["b"]
+    fid = film.save(story, "talk")
+    (film.folder(fid) / "shots").mkdir(parents=True)
+    Image.new("RGB", (1024, 576), "orange").save(film.folder(fid) / "shots" / "b.png")
+    fake = {"a": [(_wav(tmp_path / "1.wav", 1.0), 1.0, "N", "कहानी")],
+            "b": [(_wav(tmp_path / "2.wav", 1.0), 1.0, "N", "देखो"), (_wav(tmp_path / "3.wav", 1.2, 330), 1.2, "S", "हैलो!")]}
+    monkeypatch.setattr(film, "make_voices", lambda *a, **k: fake)
+    res = film.export_talking(fid)
+    assert res["shots"] == 1
+    with zipfile.ZipFile(film.folder(fid) / "talking_export.zip") as z:
+        man = _json.loads(z.read("manifest.json"))
+        assert {"shots/b.png", "audio/b.wav", "kaggle_talking_video.ipynb"} <= set(z.namelist())
+        row = man["shots"][0]
+        assert row["id"] == "b" and (row["frames"] - 1) % 4 == 0
+        z.extract("audio/b.wav", tmp_path)
+    with wave.open(str(tmp_path / "audio" / "b.wav")) as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32)
+        plan, _ = film.timeline(story, fake)
+        assert w.getnframes() / w.getframerate() == pytest.approx(plan[1]["len"], abs=0.01)
+    assert np.abs(x[:int(1.2 * 48000)]).max() < 10          # the narrator's line is silence: only her lips move
+    assert np.abs(x).max() > 1000
+    clip = tmp_path / "b.mp4"
+    subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=832x480:rate=25",
+                    "-t", "1", "-pix_fmt", "yuv420p", str(clip)], check=True)
+    zp = tmp_path / "talking_clips.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.write(clip, "b.mp4")
+        z.write(clip, "zz_unknown.mp4")
+    with open(zp, "rb") as fh:
+        assert film.import_clips(fid, FileStorage(fh, "talking_clips.zip")) == ["b"]
+    assert (film.folder(fid) / "clips" / "b.mp4").exists()
+    c = app.test_client()
+    got = c.get(f"/api/films/{fid}").get_json()
+    assert got["talking"] == ["b"] and [s["clip"] for s in got["shots"]] == [False, True, False]
+    plan, total = film.timeline(story, fake)
+    out = film.render(fid, story, plan, total, _wav(tmp_path / "mix.wav", total + 1), preview=True)
+    assert out.stat().st_size > 1000
+    assert c.delete(f"/api/films/{fid}/shots/b/clip").status_code == 200
+    assert not (film.folder(fid) / "clips" / "b.mp4").exists()

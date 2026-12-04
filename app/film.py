@@ -7,6 +7,9 @@
                ──► 4 edit       camera moves with a light handheld feel, cuts and dissolves, film grain, phone
                                 overlays (profile card, messages, status), titles, Hindi subtitles
                ──► 16:9 (YouTube) and 9:16 (Reels / Shorts) videos in My media › videos
+    Optional real lip-sync: "Export for talking video" → run the free Kaggle notebook (scripts/
+    kaggle_talking_video.ipynb, WanGP: InfiniteTalk / LongCat Avatar) → "Import talking clips": the edit then uses
+    each talking clip instead of the still picture of that shot.
 
 Everything is saved in my_media/films/<id>/, so a film can be continued, changed and made again: pictures and
 voices already made are reused, only what changed is redone. Runs as a background job (⏹ Stop works).
@@ -19,6 +22,7 @@ Story format (JSON) — see app/films/panchavati_part1.json for a complete examp
              "sfx": [[seconds, "notify"], ...], "music": "desi_comedy" | null, "move": "push", "secs": 4,
              "cut": "cut" | "dissolve", "title": true, "end": true}] }
 """
+import io
 import json
 import math
 import re
@@ -597,7 +601,8 @@ def render(fid, story, plan, total, audio, vertical=False, progress=lambda f, m:
            "ultrafast" if preview is None else "medium", "-crf", "28" if preview is None else "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
            "-movflags", "+faststart", str(tmp)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    shots = [Shot(d / "shots" / f"{p['shot']['id']}.png", p["shot"].get("move", "push"), k,
+    shots = [Clip(_clip(fid, p["shot"]["id"]), p["len"]) if _clip(fid, p["shot"]["id"]).exists() else
+             Shot(d / "shots" / f"{p['shot']['id']}.png", p["shot"].get("move", "push"), k,
                   f"Shot {k + 1} · {p['shot'].get('who') or 'scene'} — not drawn yet. {p['shot'].get('pic', '')}")
              for k, p in enumerate(plan)]
     grain, vig = _grain(), _vignette()
@@ -667,6 +672,9 @@ def render(fid, story, plan, total, audio, vertical=False, progress=lambda f, m:
     finally:
         proc.stdin.close()
         proc.wait()
+        for sh in shots:
+            if isinstance(sh, Clip):
+                sh.close()
     if cancelled():
         tmp.unlink(missing_ok=True)
         return None
@@ -745,3 +753,154 @@ def set_shot_picture(fid, sid, file_storage):
     out = folder(fid) / "shots"
     out.mkdir(parents=True, exist_ok=True)
     im.crop((x, y, x + tw, y + th)).save(out / f"{sid}.png")
+
+
+# ---------- talking clips (real lip-sync made on a free cloud GPU, e.g. Kaggle) ----------
+TALK_FPS = 25                                  # the frame rate of the talking-video models (InfiniteTalk, LongCat)
+TALK_PROMPT = ("A person speaking naturally in Hindi, clear lip movements, expressive face and eyes, natural blinking, "
+               "small natural head and hand movements, steady cinematic framing, consistent lighting. ")
+NOTEBOOK = ROOT / "scripts" / "kaggle_talking_video.ipynb"
+
+
+def _clip(fid, sid):
+    return folder(fid) / "clips" / f"{sid}.mp4"
+
+
+def talking_shots(story):
+    """Shots where a character speaks on screen: a 'who' and at least one line that is not the narrator's."""
+    cast = _cast(story)
+    out = []
+    for s in story.get("shots", []):
+        who = s.get("who")
+        if not who or s.get("end") or s.get("overlay") == ["live"]:
+            continue
+        mine = [n for n, it in enumerate(s.get("lines") or []) if _line(it)[0] != "N"
+                and (cast.get(_line(it)[0], {}).get("name", "").lower() in ("", who.lower()))]
+        if mine:
+            out.append((s, mine))
+    return out
+
+
+def export_talking(fid, progress=lambda stage, f, m: None, cancelled=lambda: False, only=None):
+    """A zip for the talking-video notebook: per speaking shot its picture, a voice track exactly as long as the shot
+    (the character's lines at their places, silence elsewhere) and a manifest with the frames and prompt."""
+    import zipfile
+    from .video import Cancelled
+    story = load(fid)
+    d = folder(fid)
+    voices = make_voices(fid, story, lambda f, m: progress("Hindi voices", f * 0.7, m), cancelled)
+    if cancelled():
+        raise Cancelled()
+    plan, total = timeline(story, voices)
+    by_id = {p["shot"]["id"]: p for p in plan}
+    rows = []
+    out = d / "talking_export.zip"
+    tmp = out.with_suffix(".part")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        for s, mine in talking_shots(story):
+            sid = s["id"]
+            pic = d / "shots" / f"{sid}.png"
+            if (only and sid not in only) or not pic.exists() or sid not in by_id:
+                continue
+            p = by_id[sid]
+            track = np.zeros(int(p["len"] * SR) + 1, np.float32)
+            for k, ln in enumerate(p["lines"]):
+                if k not in mine:
+                    continue
+                x = _read(ln["wav"])
+                a = int((ln["at"] - p["start"]) * SR)
+                x = x[:max(0, len(track) - a)]
+                track[a:a + len(x)] += x
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(SR)
+                w.writeframes((np.clip(track, -1, 1) * 32767).astype("<i2").tobytes())
+            frames = round(p["len"] * TALK_FPS)
+            frames = 4 * math.ceil(max(0, frames - 1) / 4) + 1          # the models want 4n+1 frames
+            z.write(pic, f"shots/{sid}.png")
+            z.writestr(f"audio/{sid}.wav", buf.getvalue())
+            rows.append({"id": sid, "who": s.get("who"), "seconds": round(p["len"], 2), "frames": frames,
+                         "image": f"shots/{sid}.png", "audio": f"audio/{sid}.wav",
+                         "prompt": TALK_PROMPT + _plain(s.get("pic", ""))[:400]})
+            progress("Export", 0.7 + 0.3 * len(rows) / max(1, len(story["shots"])), f"Shot {sid}")
+        if not rows:
+            raise ValueError("No speaking shot with a picture yet. Make the pictures first.")
+        z.writestr("manifest.json", json.dumps({"film": fid, "title": story.get("title", fid), "fps": TALK_FPS,
+                                                "shots": rows}, ensure_ascii=False, indent=1))
+        if NOTEBOOK.exists():
+            z.write(NOTEBOOK, NOTEBOOK.name)
+    tmp.replace(out)
+    return {"zip": f"/media/films/{fid}/talking_export.zip", "shots": len(rows),
+            "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
+
+
+def import_clips(fid, file_storage):
+    """Talking clips back from the notebook: a zip of <shot id>.mp4 files, or one <shot id>.mp4. Returns the ids."""
+    import shutil
+    import tempfile
+    import zipfile
+    ids = {s["id"] for s in load(fid)["shots"]}
+    dest = folder(fid) / "clips"
+    dest.mkdir(parents=True, exist_ok=True)
+    name = Path(file_storage.filename or "").name
+    got = []
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "upload"
+        file_storage.save(src)
+        if zipfile.is_zipfile(src):
+            with zipfile.ZipFile(src) as z:
+                for info in z.infolist():
+                    stem = Path(info.filename).stem
+                    if info.filename.lower().endswith(".mp4") and stem in ids and info.file_size < 2_000_000_000:
+                        with z.open(info) as fi, open(dest / f"{stem}.mp4", "wb") as fo:
+                            shutil.copyfileobj(fi, fo)
+                        got.append(stem)
+        elif Path(name).stem in ids and name.lower().endswith(".mp4"):
+            shutil.copyfile(src, dest / name)
+            got.append(Path(name).stem)
+    if not got:
+        raise ValueError("No clip matched a shot. Name each clip after its shot, e.g. 05_dm.mp4.")
+    return sorted(set(got))
+
+
+def remove_clip(fid, sid):
+    if not re.fullmatch(r"[\w-]{1,60}", sid or ""):
+        raise ValueError("bad shot id")
+    _clip(fid, sid).unlink(missing_ok=True)
+
+
+class Clip:
+    """A talking clip used instead of the still picture: frames read in order from ffmpeg (no camera move, the clip
+    has its own life). Before it starts and after it ends, its first/last frame is held."""
+
+    def __init__(self, path, length):
+        self.path, self.length = Path(path), length
+        self.proc, self.idx, self.last = None, -1, None
+
+    def _open(self):
+        from .ffmpeg_utils import ffmpeg_bin
+        vf = f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
+        self.proc = subprocess.Popen([ffmpeg_bin(), "-loglevel", "error", "-i", str(self.path), "-vf", vf, "-f",
+                                      "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+
+    def frame(self, u, t):
+        from PIL import Image
+        want = int(max(0.0, u) * self.length * FPS)
+        if self.proc is None:
+            self._open()
+        while self.idx < want:
+            raw = self.proc.stdout.read(W * H * 3)
+            if len(raw) < W * H * 3:
+                break
+            self.last = raw
+            self.idx += 1
+        if self.last is None:
+            return Image.new("RGB", (W, H), (0, 0, 0))
+        return Image.frombytes("RGB", (W, H), self.last)
+
+    def close(self):
+        if self.proc:
+            self.proc.kill()
+            self.proc.wait()

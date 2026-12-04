@@ -1,0 +1,7 @@
+# Emotional Hindi voices (installed into .venv-voice by: install_once.bat voices)
+# Indic Parler-TTS by AI4Bharat / Hugging Face — Apache 2.0 (code and weights). torch is installed first (CPU).
+parler_tts==0.2.3
+transformers==4.46.1
+protobuf>=5.28
+soundfile>=0.12
+huggingface_hub
