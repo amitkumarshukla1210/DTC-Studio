@@ -6,6 +6,12 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.16.2 — 2026-12-05
+
+- Kaggle talking-video notebook: long shots are made in parts, so the collect step now takes the newest
+  (complete) file of each shot instead of the first part only. Updated time estimate (about 4 GPU minutes
+  per second of video).
+
 ## 1.16.1 — 2026-12-05
 - **Hindi subtitles readable on every Windows laptop.** The letters now join correctly (matras, half letters such
   as क्या, श्री), also where Windows lacked the text-shaping part. Run `update_windows.bat` once to get it.
