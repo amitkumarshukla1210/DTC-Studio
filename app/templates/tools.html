@@ -33,6 +33,7 @@
     <a role="tab" href="/tools/world" data-t="world"><span>🌍</span><b><i>3</i> World</b><small>Save a place, use @Place</small></a>
     <a role="tab" href="/tools/audio" data-t="audio"><span>🎙</span><b><i>4</i> Audio</b><small>Voice-over · music · effects</small></a>
     <a role="tab" href="/tools/video" data-t="video"><span>🎬</span><b><i>5</i> Video</b><small>Picture → animated clip</small></a>
+    <a role="tab" href="/tools/film" data-t="film"><span>🎞</span><b><i>6</i> Film</b><small>Story → finished film</small></a>
   </nav>
 
   <!-- VIDEO -->
@@ -64,6 +65,53 @@
     </div>
     <h3 class="sub">My clips</h3>
     <div class="media-list" id="videoList"></div>
+  </section>
+
+  <!-- FILM -->
+  <section class="card tool hidden" id="t-film">
+    <h3>Make a film from a story</h3>
+    <p class="muted">Every shot is drawn with Best quality; each character keeps the face, hair and costume of their main
+      picture in <a href="/tools/character">1 Character</a>. Then Hindi voices, forest sounds, effects and music are mixed,
+      and the film is edited with camera moves, phone screens and subtitles — as a 16:9 YouTube film and a 9:16 Reel.
+      It runs in the background (close the browser if you like); pictures and voices already made are kept.</p>
+    <div class="row wrap" id="filmStart"></div>
+    <div id="filmList" class="film-list"></div>
+    <div id="filmBox" class="hidden">
+      <h3 class="sub" id="filmTitle"></h3>
+      <div class="grid-opts">
+        <div><label for="filmPics">Pictures</label><select id="filmPics"><option value="full">Full detail (best)</option><option value="quick">Quick (about 2× faster)</option></select></div>
+        <div><label for="filmFormats">Formats</label><select id="filmFormats"><option value="both">16:9 YouTube + 9:16 Reels</option><option value="16:9">16:9 YouTube only</option><option value="9:16">9:16 Reels only</option></select></div>
+      </div>
+      <div class="row wrap"><button class="btn btn-primary" id="filmGo">🎬 Make the film</button>
+        <button class="btn btn-outline" id="filmPreview" title="A fast half-size draft of the edit with the shots drawn so far">▶ Quick preview</button>
+        <button class="btn btn-outline" id="filmSaveEdits">💾 Save changes</button>
+        <span class="muted" id="filmInfo"></span></div>
+      <details class="film-talk"><summary>🗣 Real talking faces (lip-sync) — free, on a cloud GPU</summary>
+        <ol class="muted">
+          <li><b>Export for talking video</b>: a zip with every speaking shot (picture + its Hindi voice) and the notebook.</li>
+          <li>On <b>kaggle.com</b> (free account, GPU on), run the notebook <i>kaggle_talking_video.ipynb</i> with this zip.
+            It makes one talking clip per shot (about 5–15 minutes per shot) and gives back <i>talking_clips.zip</i>.</li>
+          <li><b>Import talking clips</b>: choose that zip. Shots with a clip show 🗣 and the film uses the moving, speaking clip.</li>
+        </ol>
+        <div class="row wrap"><button class="btn btn-outline" id="filmTalkExport">⬇ Export for talking video</button>
+          <label class="btn btn-outline">⬆ Import talking clips<input type="file" accept=".zip,.mp4" class="visually-hidden" id="filmTalkImport"></label>
+          <span class="muted" id="filmTalkInfo"></span></div>
+      </details>
+      <div class="film-mix row wrap" id="filmMix"></div>
+      <div class="progress hidden" id="filmProg"><div class="bar"><div></div></div><p class="muted"></p></div>
+      <div id="filmResult"></div>
+      <h3 class="sub">Shots — edit the film here</h3>
+      <p class="muted">Change the order (↑ ↓), duplicate (⧉) or cut (✂) shots, set how long each lasts, the camera
+        movement, a cut or a dissolve, the music, the phone screen and the Hindi lines. ⬆ My own picture replaces a
+        shot's picture; ↻ Draw again makes a new one. Click ▶ Quick preview to watch the edit in a few minutes.</p>
+      <div class="film-shots" id="filmShots"></div>
+      <details><summary>Edit the story (advanced)</summary>
+        <p class="muted">The whole film as text (JSON): shots, who is in each shot, what happens, the Hindi lines
+          ([speaker, text]), phone overlays, sounds and music. Save, then Make the film again — only what changed is redone.</p>
+        <textarea id="filmJson" rows="18" spellcheck="false"></textarea>
+        <div class="row wrap"><button class="btn btn-outline" id="filmSave">💾 Save the story</button></div>
+      </details>
+    </div>
   </section>
 
   <!-- IMAGE -->
@@ -176,5 +224,6 @@
 <footer><div class="footnote">© Design Studio · Tools · version {{ version }} · runs offline on this laptop</div></footer>
 <div id="toast" class="toast hidden"></div>
 <script src="/static/tools.js"></script>
+<script src="/static/film.js"></script>
 </body>
 </html>

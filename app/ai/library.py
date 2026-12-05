@@ -17,6 +17,11 @@ MOODS = {
     "cinematic": {"label": "Cinematic — drums and big strings", "bpm": 84, "templates": ["trailer"]},
     "documentary": {"label": "Documentary — soft strings", "bpm": 64, "templates": ["documentary"]},
     "tech": {"label": "Tech — modern pulsing synth", "bpm": 118, "templates": []},
+    "comedy": {"label": "Comedy — playful plucked strings", "bpm": 112, "templates": []},
+    "suspense": {"label": "Suspense — dark drums and low strings (cliffhanger)", "bpm": 70, "templates": []},
+    "desi_comedy": {"label": "Desi comedy — tabla and playful sitar (Bollywood)", "bpm": 104, "templates": []},
+    "desi_calm": {"label": "Desi calm — tanpura drone and bansuri flute", "bpm": 66, "templates": []},
+    "desi_epic": {"label": "Desi epic — dhol, low strings and shehnai (cliffhanger)", "bpm": 76, "templates": []},
 }
 SFX = {
     "whoosh": "Whoosh (slide change)",
@@ -24,6 +29,15 @@ SFX = {
     "impact": "Deep impact (title hit)",
     "chime": "Soft chime (new point)",
     "click": "Click (UI)",
+    "forest": "Forest ambience — wind and birds (20 s, loops)",
+    "birds": "Birds chirping",
+    "river": "River flowing (20 s, loops)",
+    "notify": "Phone notification",
+    "send": "Message sent",
+    "buzz": "Phone vibrating",
+    "typing": "Typing on a phone",
+    "sting": "Dramatic orchestral sting",
+    "pop": "Comedy pop (reaction)",
 }
 
 # chord progressions as MIDI notes (root position triads / sevenths)
@@ -33,6 +47,8 @@ PROGRESSIONS = {
     "cinematic": [[38, 50, 53, 57], [34, 46, 50, 53], [41, 48, 53, 57], [36, 48, 52, 55]],      # Dm Bb F C
     "documentary": [[45, 52, 57, 60], [41, 48, 53, 57], [36, 48, 52, 55], [43, 50, 55, 59]],    # Am F C G
     "tech": [[40, 52, 55, 59], [36, 48, 52, 55], [43, 50, 55, 59], [38, 50, 54, 57]],           # Em C G D
+    "comedy": [[48, 52, 55, 60], [45, 48, 52, 57], [41, 45, 48, 53], [43, 47, 50, 55]],         # C Am F G
+    "suspense": [[38, 50, 53, 56], [37, 49, 53, 56], [35, 47, 50, 53], [36, 48, 51, 55]],       # dark, chromatic
 }
 
 
@@ -118,8 +134,156 @@ def _reverb(x, mix=0.25):
     return out
 
 
+# ---------- Indian instruments (synthesised): sitar, tabla, tanpura, bansuri, dhol ----------
+SA = 50                                                    # Sa = D3 (MIDI) — a comfortable tonic
+KHAMAJ = [0, 2, 4, 5, 7, 9, 10, 12]                       # playful (Khamaj thaat)
+YAMAN = [0, 2, 4, 6, 7, 9, 11, 12]                        # calm, devotional (Yaman)
+BHAIRAVI = [0, 1, 3, 5, 7, 8, 10, 12]                     # dark, dramatic
+
+
+def _ks(freq, dur, bright=0.5, rng=None):
+    """Karplus-Strong plucked string, with a little 'jawari' buzz: sitar-like."""
+    rng = rng or np.random.default_rng(1)
+    n = int(dur * SR)
+    p = max(2, int(SR / freq))
+    buf = rng.uniform(-1, 1, p).astype(np.float32)
+    out = np.empty(n, dtype=np.float32)
+    for i in range(n):
+        j = i % p
+        out[i] = buf[j]
+        buf[j] = 0.5 * (buf[j] + buf[(j + 1) % p]) * (0.996 + 0.003 * bright)
+    out = np.tanh(out * 2.2) * 0.6 + out * 0.4               # buzz of the curved bridge
+    return out * np.exp(-_t(dur) * 1.2)
+
+
+def _sitar(m, dur, vel=1.0, rng=None):
+    x = _ks(_hz(m), dur, rng=rng)
+    x += 0.25 * _ks(_hz(m + 12), dur, bright=0.9, rng=rng)   # sympathetic strings
+    return (x * 0.22 * vel).astype(np.float32)
+
+
+def _tabla(bol, rng):
+    """One stroke: 'na' / 'tin' (right drum), 'ge' (left drum, pitch bends up), 'dha' (both), 'ka' (slap)."""
+    out = np.zeros(int(0.6 * SR), dtype=np.float32)
+    t = _t(0.6)
+    if bol in ("na", "tin", "dha", "ti"):
+        f = 560 if bol != "tin" else 620
+        x = sum(np.sin(2 * np.pi * f * h * t) * a for h, a in ((1, 1), (2.0, 0.5), (3.0, 0.3), (4.1, 0.15)))
+        x *= np.exp(-t * (14 if bol == "ti" else 7))
+        x[:200] += rng.standard_normal(200) * 0.3 * np.linspace(1, 0, 200)
+        out += (x * 0.35).astype(np.float32)
+    if bol in ("ge", "dha"):
+        f = 85 + 40 * (1 - np.exp(-t * 6))                     # the bayan's famous rising "ge"
+        out += (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 4) * 0.6).astype(np.float32)
+    if bol == "ka":
+        n = int(0.05 * SR)
+        out[:n] += rng.standard_normal(n).astype(np.float32) * np.exp(-_t(0.05) * 90) * 0.4
+    return out
+
+
+KEHERWA = ["dha", "ge", "na", "ti", "na", "ka", "dhin", "na"]   # the 8-beat rhythm of countless film songs
+
+
+def _tanpura(dur):
+    """Tanpura drone: Pa, Sa', Sa', Sa plucked in a slow cycle, rich and shimmering."""
+    x = np.zeros(int(dur * SR), dtype=np.float32)
+    notes = [SA - 5, SA + 12, SA + 12, SA]
+    step = 1.1
+    k = 0
+    while k * step < dur:
+        m = notes[k % 4]
+        t = _t(min(4.5, dur - k * step))
+        f = _hz(m)
+        tone = sum(np.sin(2 * np.pi * f * h * t * (1 + 0.0007 * np.sin(2 * np.pi * 0.3 * t))) * 0.7 ** h
+                   for h in range(1, 9))
+        _add(x, (tone * np.exp(-t * 0.5) * 0.05).astype(np.float32), k * step)
+        k += 1
+    return x
+
+
+def _bansuri(m, dur, vel=1.0):
+    t = _t(dur)
+    f = _hz(m) * (1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, t * 2))   # vibrato grows in
+    breath = np.random.default_rng(int(m)).standard_normal(len(t)).astype(np.float32) * 0.04
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.18 * np.sin(4 * np.pi * np.cumsum(f) / SR) + breath
+    return (x * _adsr(len(t), a=0.12, d=0.1, s=0.85, r=0.3) * 0.16 * vel).astype(np.float32)
+
+
+def _dhol(level=0.6):
+    t = _t(0.8)
+    f = 60 + 40 * np.exp(-t * 20)
+    return (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 5) * level).astype(np.float32)
+
+
+def _compose_desi(mood, bars, seed):
+    spec = MOODS[mood]
+    beat = 60 / spec["bpm"]
+    bar = beat * 4
+    length = bars * bar
+    tail = 3.0
+    L = np.zeros(int((length + tail) * SR), dtype=np.float32)
+    R = np.zeros_like(L)
+    rng = np.random.default_rng(seed)
+    drone = _tanpura(length + tail)
+    _add(L, drone * (1.0 if mood != "desi_epic" else 0.6), 0)
+    _add(R, drone * (1.0 if mood != "desi_epic" else 0.6), 0.015)
+    if mood == "desi_comedy":
+        for b in range(bars):
+            t0 = b * bar
+            for k, bol in enumerate(KEHERWA):              # 8 strokes per bar (8th notes)
+                x = _tabla("dha" if bol == "dhin" else bol, rng) * (1.0 if k in (0, 6) else 0.8)
+                _add(L, x, t0 + k * beat / 2)
+                _add(R, x * 0.9, t0 + k * beat / 2 + 0.003)
+            phrase = [[0, 2, 4, 5, 7, 5, 4, 2], [4, 5, 7, 9, 10, 9, 7, 5], [7, 9, 10, 12, 10, 9, 7, 4],
+                      [5, 4, 2, 0, 2, 4, 0, 0]][b % 4]
+            for k, deg in enumerate(phrase):              # sitar melody, skipping and cheeky
+                if k % 2 == 1 and b % 2 == 0:
+                    continue
+                x = _sitar(SA + 12 + deg, beat * 0.9, 0.9, rng)
+                _add(L, x * 0.9, t0 + k * beat / 2)
+                _add(R, x, t0 + k * beat / 2 + 0.008)
+    elif mood == "desi_calm":
+        line = [0, 2, 4, 6, 7, 6, 4, 2, 4, 7, 9, 7, 6, 4, 2, 0]
+        for b in range(bars):
+            t0 = b * bar
+            if b % 2 == 0:
+                deg = YAMAN[line[(b // 2) % len(line)] % 8] if line[(b // 2) % len(line)] < 8 else line[(b // 2)]
+                for k, d in enumerate((deg, YAMAN[(YAMAN.index(deg) + 1) % 8] if deg in YAMAN else deg)):
+                    x = _bansuri(SA + 12 + d, bar * 0.9, 0.9)
+                    _add(L, x, t0 + k * bar)
+                    _add(R, x * 0.85, t0 + k * bar + 0.01)
+            if b % 4 == 0:
+                x = _sitar(SA + 12, bar * 1.5, 0.6, rng)
+                _add(L, x, t0)
+                _add(R, x, t0 + 0.006)
+    else:                                                   # desi_epic: dhol heartbeat, low strings, shehnai-like call
+        for b in range(bars):
+            t0 = b * bar
+            for k in (0, 0.5, 2, 2.75, 3.25):
+                _add(L, _dhol(0.55 if k in (0, 2) else 0.35), t0 + k * beat)
+                _add(R, _dhol(0.55 if k in (0, 2) else 0.35), t0 + k * beat)
+            low = _pad(SA - 12 + (0 if b % 4 < 2 else 1), bar + 0.6) * 2.2
+            _add(L, low, t0)
+            _add(R, low, t0 + 0.01)
+            if b % 4 == 2:
+                for k, d in enumerate((7, 8, 7, 5, 3, 1, 0)):
+                    x = _bansuri(SA + 12 + d, beat * 0.7, 1.1)
+                    x = np.tanh(x * 3) * 0.12                   # reedy, shehnai-like
+                    _add(L, x, t0 + k * beat * 0.5)
+                    _add(R, x, t0 + k * beat * 0.5)
+    L, R = _reverb(L, 0.35), _reverb(R, 0.35)
+    n = int(length * SR)
+    t = int(tail * SR)
+    L[:t] += L[n:n + t]
+    R[:t] += R[n:n + t]
+    out = np.stack([L[:n], R[:n]], axis=1)
+    return out / (np.max(np.abs(out)) + 1e-9) * 0.7
+
+
 def compose(mood, bars=16, seed=7):
     """Return a seamless stereo loop (float32 array, shape (n, 2)) for `mood`."""
+    if mood.startswith("desi_"):
+        return _compose_desi(mood, bars, seed)
     spec = MOODS[mood]
     beat = 60 / spec["bpm"]
     bar = beat * 4
@@ -175,6 +339,29 @@ def compose(mood, bars=16, seed=7):
                 x = _piano(chord[3] + 12, bar * 1.5, 0.6)
                 _add(L, x, t0 + beat)
                 _add(R, x, t0 + beat + 0.008)
+        elif mood == "comedy":                       # bouncy pizzicato: bass on 1 and 3, chord stabs off-beat
+            for k in range(4):
+                _add(L, _bass(chord[0] + (7 if k % 2 else 0), beat * 0.6), t0 + k * beat)
+                _add(R, _bass(chord[0] + (7 if k % 2 else 0), beat * 0.6), t0 + k * beat)
+                for m in chord[1:]:
+                    x = _pluck(m + 12, beat * 0.5, 0.6)
+                    _add(L, x, t0 + k * beat + beat / 2)
+                    _add(R, x * 0.8, t0 + k * beat + beat / 2 + 0.004)
+            if b % 2 == 1:                           # a little skipping melody
+                for k, m in enumerate((chord[3] + 12, chord[2] + 12, chord[3] + 14, chord[3] + 12)):
+                    _add(L, _pluck(m, beat * 0.4, 0.9), t0 + k * beat * 0.5)
+                    _add(R, _pluck(m, beat * 0.4, 0.9), t0 + k * beat * 0.5)
+        elif mood == "suspense":                     # low drone, slow heartbeat drums, rising strings
+            drone = _pad(chord[0] - 12, bar + 0.6) * 1.8
+            _add(L, drone, t0)
+            _add(R, drone, t0 + 0.01)
+            for k in (0, 0.35):
+                _add(L, _timpani(0.35), t0 + k * beat)
+                _add(R, _timpani(0.35), t0 + k * beat)
+            if b % 4 == 3:
+                for k in range(8):
+                    _add(L, _timpani(0.2 + 0.03 * k), t0 + 2 * beat + k * beat / 4)
+                    _add(R, _timpani(0.2 + 0.03 * k), t0 + 2 * beat + k * beat / 4)
         elif mood == "cinematic":
             _add(L, _timpani(), t0)
             _add(R, _timpani(), t0)
@@ -192,6 +379,19 @@ def compose(mood, bars=16, seed=7):
     R[:t] += R[n:n + t]
     out = np.stack([L[:n], R[:n]], axis=1)
     return out / (np.max(np.abs(out)) + 1e-9) * 0.7
+
+
+def _bird(rng):
+    """One short bird call: a few fast up-down chirps."""
+    out = []
+    base = rng.uniform(2800, 4200)
+    for _ in range(int(rng.integers(2, 5))):
+        d = rng.uniform(0.05, 0.11)
+        t = _t(d)
+        f = base * (1 + 0.25 * np.sin(np.pi * t / d)) * rng.uniform(0.9, 1.1)
+        out.append(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) ** 2)
+        out.append(np.zeros(int(rng.uniform(0.02, 0.06) * SR)))
+    return (np.concatenate(out) * 0.6).astype(np.float32)
 
 
 def sfx(name):
@@ -228,6 +428,69 @@ def sfx(name):
         d = 0.06
         t = _t(d)
         x = np.sin(2 * np.pi * 2200 * t) * np.exp(-t * 120)
+    elif name in ("forest", "river"):
+        d = 20.0
+        n = int(d * SR)
+        w = rng.standard_normal(n).astype(np.float32)
+        k = 0.004 if name == "forest" else 0.08          # wind: very low; river: brighter rush
+        y = np.zeros(n, dtype=np.float32)
+        a = 0.0
+        for i in range(n):
+            a += k * (w[i] - a)
+            y[i] = a
+        y /= np.max(np.abs(y)) + 1e-9
+        t = _t(d)
+        y *= 0.55 + 0.45 * np.sin(2 * np.pi * t / d * (2 if name == "forest" else 5)) ** 2
+        if name == "river":                              # bubbling: short random bright bursts
+            for at in rng.uniform(0, d - 0.1, 140):
+                b = np.sin(2 * np.pi * rng.uniform(700, 1400) * _t(0.05)) * np.exp(-_t(0.05) * 80)
+                _add(y, (b * 0.25).astype(np.float32), at)
+        else:
+            for at in rng.uniform(0, d - 1, 26):         # birds over the wind
+                _add(y, _bird(rng) * 0.5, at)
+        fade = int(0.5 * SR)                             # seamless loop
+        y[:fade] = y[:fade] * np.linspace(0, 1, fade) + y[-fade:] * np.linspace(1, 0, fade)
+        x = y[: n - fade]
+    elif name == "birds":
+        d = 4.0
+        x = np.zeros(int(d * SR), dtype=np.float32)
+        for at in (0.1, 0.5, 0.75, 1.6, 2.2, 2.45, 3.1):
+            _add(x, _bird(rng), at)
+    elif name == "notify":
+        d = 0.6
+        x = np.zeros(int(d * SR), dtype=np.float32)
+        for at, f in ((0, 1318.5), (0.12, 1760.0)):
+            tt = _t(0.4)
+            _add(x, (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt * 9), at)
+    elif name == "send":
+        d = 0.35
+        t = _t(d)
+        f = 600 * 2 ** (t / d * 1.6)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) ** 2
+    elif name == "buzz":
+        d = 1.0
+        t = _t(d)
+        x = np.sign(np.sin(2 * np.pi * 160 * t)) * 0.5 * ((t % 0.5) < 0.32) * (np.sin(2 * np.pi * 3 * t) ** 2 + 0.3)
+    elif name == "typing":
+        d = 2.0
+        x = np.zeros(int(d * SR), dtype=np.float32)
+        tt = _t(0.03)
+        for at in np.cumsum(rng.uniform(0.09, 0.2, 14)):
+            if at < d - 0.05:
+                _add(x, (np.sin(2 * np.pi * rng.uniform(2500, 3500) * tt) * np.exp(-tt * 200)).astype(np.float32), at)
+    elif name == "sting":
+        d = 3.0
+        t = _t(d)
+        x = np.zeros(len(t), dtype=np.float32)
+        for m in (38, 50, 53, 57, 62):                    # loud minor chord hit, brass-like
+            f = _hz(m)
+            x += sum(np.sin(2 * np.pi * f * k * t) * 0.6 ** k for k in range(1, 6)) * np.exp(-t * 1.2)
+        x = x * np.minimum(1, t * 40) + np.concatenate([_timpani(1.0), np.zeros(len(t) - len(_timpani()))])
+    elif name == "pop":
+        d = 0.25
+        t = _t(d)
+        f = 300 + 900 * np.exp(-t * 30)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 18)
     else:
         raise KeyError(name)
     x = x.astype(np.float32)

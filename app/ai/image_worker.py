@@ -274,10 +274,20 @@ def make(pipe, prompt, width, height, steps, seed, image=None):
         src = Image.open(image).convert("RGB")
         # same size as the result: the reference takes exactly as many places in the model as the new picture
         sw, sh = src.size
-        scale = max(width / sw, height / sh)
-        src = src.resize((max(width, round(sw * scale)), max(height, round(sh * scale))), Image.LANCZOS)
-        x, y = (src.width - width) // 2, (src.height - height) // 2
-        extra["image"] = src.crop((x, y, x + width, y + height))
+        if abs((sw / sh) / (width / height) - 1) > 0.2:
+            # another shape (an upright portrait as the reference for a wide scene): keep the whole picture, so the
+            # face is never cut off, on a blurred copy of itself
+            from PIL import ImageFilter
+            back = src.resize((width, height), Image.LANCZOS).filter(ImageFilter.GaussianBlur(24))
+            scale = min(width / sw, height / sh)
+            fit = src.resize((round(sw * scale), round(sh * scale)), Image.LANCZOS)
+            back.paste(fit, ((width - fit.width) // 2, (height - fit.height) // 2))
+            extra["image"] = back
+        else:
+            scale = max(width / sw, height / sh)
+            src = src.resize((max(width, round(sw * scale)), max(height, round(sh * scale))), Image.LANCZOS)
+            x, y = (src.width - width) // 2, (src.height - height) // 2
+            extra["image"] = src.crop((x, y, x + width, y + height))
         return pipe(prompt=prompt, width=width, height=height, num_inference_steps=int(steps or 4),
                     guidance_scale=guidance, generator=gen, **extra).images[0]
     return pipe(prompt=prompt + STYLE, width=width, height=height, num_inference_steps=int(steps or 4),

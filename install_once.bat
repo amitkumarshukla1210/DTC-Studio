@@ -10,6 +10,7 @@ REM                                         and captions from your recordings (W
 REM            install_once.bat images  -> picture creator from a prompt (about 3 GB)
 REM            install_once.bat hd      -> film-quality pictures (adds about 4.8 GB; includes images)
 REM            install_once.bat best    -> best pictures, FLUX.2 klein (adds about 4.6 GB, 16 GB memory; includes images)
+REM            install_once.bat voices  -> emotional Hindi voices for films, Indic Parler-TTS (about 4 GB)
 REM  Options can be combined, e.g.  install_once.bat clone ai images
 REM ============================================================
 cd /d "%~dp0"
@@ -32,6 +33,7 @@ set "WANTAI="
 set "WANTIMAGES="
 set "WANTHD="
 set "WANTBEST="
+set "WANTVOICES="
 for %%a in (%*) do (
   if /i "%%a"=="small" set "MODELARGS=%MODELARGS% --small"
   if /i "%%a"=="gpu" set "WANTGPU=1"
@@ -40,6 +42,7 @@ for %%a in (%*) do (
   if /i "%%a"=="ai" set "WANTAI=1"
   if /i "%%a"=="images" set "WANTIMAGES=1"
   if /i "%%a"=="hd" set "WANTIMAGES=1" & set "WANTHD=1"
+  if /i "%%a"=="voices" set "WANTVOICES=1"
   if /i "%%a"=="best" set "WANTIMAGES=1" & set "WANTBEST=1"
 )
 if defined WANTPIPER set "MODELARGS=%MODELARGS% --piper"
@@ -130,6 +133,20 @@ if defined WANTBEST (
   echo [Pictures] Downloading the best picture model FLUX.2 klein, about 4.6 GB ...
   set "HF_HOME=%CD%\models\hf"
   .venv-image\Scripts\python.exe scripts\download_image_model.py rupeshs/flux2-klein-4b-int4-ov
+  if errorlevel 1 goto fail
+)
+
+if defined WANTVOICES (
+  echo [Voices] Installing the emotional Hindi voices in their own environment .venv-voice ...
+  if not exist .venv-voice\Scripts\python.exe %PY% -m venv .venv-voice
+  if errorlevel 1 goto fail
+  .venv-voice\Scripts\python.exe -m pip install --upgrade pip >nul
+  .venv-voice\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+  if errorlevel 1 goto fail
+  .venv-voice\Scripts\python.exe -m pip install -r requirements-voice.txt
+  if errorlevel 1 goto fail
+  set "HF_HOME=%CD%\models\hf"
+  .venv-voice\Scripts\python.exe scripts\download_voice_model.py
   if errorlevel 1 goto fail
 )
 

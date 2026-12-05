@@ -6,6 +6,26 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.16.0 — 2026-12-04
+- **🎬 6 · Film: make a short film from a story, and edit it.** Every shot is drawn with Best quality; each character
+  keeps the face, hair and costume of their main picture in 1 Character. Then Hindi voices, forest and river sounds,
+  phone sounds and desi music are mixed, and the film is edited with camera moves, cuts and dissolves, film grain,
+  phone screens (profile, message, status, live), titles and Hindi subtitles: a 16:9 YouTube film and a 9:16 Reel.
+  - **Video editing:** change the order of shots (↑ ↓), duplicate (⧉), cut (✂), the length, camera, cut or
+    dissolve, music, phone screen, the Hindi lines and who speaks them, add sounds, use your own picture (⬆) or draw
+    a shot again (↻). Sliders for music, forest sounds and effects; subtitles on or off. **▶ Quick preview** shows
+    the edit in a few minutes.
+  - Example included: *The Incident at Panchavati — Part 1* (38 shots, about 5 minutes).
+- **🗣 Emotional Hindi voices** (Indic Parler-TTS, Apache 2.0, offline): each character has a voice description
+  and each line can carry a feeling (angry, shy, dramatic…), plus speed and loudness per character.
+  Install once with **install_once.bat voices** (about 4 GB).
+- **Real talking faces (lip-sync), free on a cloud GPU:** Film › 🗣 *Export for talking video* makes a zip of the
+  speaking shots and a Kaggle notebook (WanGP with InfiniteTalk / LongCat Avatar). After it runs on Kaggle's free
+  GPU, *Import talking clips* puts the moving, speaking clips into the film.
+- **Desi music and sounds:** desi comedy, calm and epic music (tabla, sitar, tanpura, flute, dhol), and forest,
+  birds, river, message, typing and sting sounds.
+- Picture edits keep the whole picture when the shape changes (blurred sides instead of cutting it off).
+
 ## 1.15.1 — 2026-11-29
 - **✏️ Quick edit, about 2× faster** (the new default under **Speed**): the edit is drawn at 768 px and enlarged
   to 1024 px. Measured: 92 seconds instead of 164 for the same edit. **Full detail** stays available.

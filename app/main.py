@@ -1,5 +1,6 @@
 """Local web server. Open http://localhost:8000 on the laptop, or the Wi-Fi address it prints
 (e.g. http://192.168.1.20:8000) on your phone. All rendering happens on the laptop."""
+import json
 import socket
 import sys
 import uuid
@@ -147,7 +148,7 @@ def inspiration_use(eid):
 
 
 # ---------- Tools: Video, Image, Audio, Character, World ----------
-TOOL_PAGES = ("character", "image", "world", "audio", "video")     # the order a film is made in
+TOOL_PAGES = ("character", "image", "world", "audio", "video", "film")     # the order a film is made in
 
 
 @app.get("/tools")
@@ -274,6 +275,196 @@ def tool_image_edit(name):
     return _tool_job(lambda progress, cancelled: tools.edit_picture(
         name, text, b.get("n") or 1, lambda f, m: progress("Editing the picture", f, m), cancelled,
         size="full" if b.get("size") == "full" else "quick"))
+
+
+# ---------- 6 · Film: a story → a finished short film ----------
+@app.get("/api/films")
+def films_list():
+    from . import film
+    return jsonify(films=film.films(), examples={k: v.get("title", k) for k, v in film.examples().items()},
+                   voices=[v for v in tts.ENGINES["kokoro"].voices()] if "kokoro" in tts.ENGINES else [])
+
+
+@app.post("/api/films")
+def films_new():
+    """Start a film from a built-in example ({"example": id}) or from your own story JSON ({"story": {...}})."""
+    from . import film
+    b = request.json or {}
+    story = film.examples().get(str(b.get("example") or "")) if b.get("example") else b.get("story")
+    if not isinstance(story, dict) or not story.get("shots"):
+        abort(400, "Choose an example or give a story with shots.")
+    fid = film._slug(story.get("title"))
+    if (film.FILMS / fid / "story.json").exists() and not b.get("replace"):
+        return jsonify(id=fid, existing=True)
+    return jsonify(id=film.save(story, fid))
+
+
+@app.get("/api/films/<fid>")
+def film_get(fid):
+    from . import film
+    try:
+        story = film.load(fid)
+    except (ValueError, OSError):
+        abort(404)
+    d = film.folder(fid)
+    shots = [{"id": s["id"], "who": s.get("who"), "pic": s.get("pic", ""), "lines": s.get("lines", []),
+              "made": (d / "shots" / f"{s['id']}.png").exists(),
+              "clip": (d / "clips" / f"{s['id']}.mp4").exists()} for s in story.get("shots", [])]
+    res = d / "result.json"
+    talk = [s["id"] for s, _ in film.talking_shots(story)]
+    return jsonify(id=fid, story=story, shots=shots, talking=talk,
+                   result=json.loads(res.read_text()) if res.exists() else None)
+
+
+@app.put("/api/films/<fid>")
+def film_put(fid):
+    from . import film
+    story = (request.json or {}).get("story")
+    if not isinstance(story, dict) or not story.get("shots"):
+        abort(400, "The story needs a list of shots.")
+    try:
+        film.folder(fid)
+    except ValueError:
+        abort(404)
+    film.save(story, fid)
+    return jsonify(ok=True)
+
+
+@app.post("/api/films/<fid>/shots/<sid>/redo")
+def film_redo_shot(fid, sid):
+    """Draw one shot again (its picture is removed; the next Make draws it)."""
+    from . import film
+    p = film.folder(fid) / "shots" / f"{secure_filename(sid)}.png"
+    p.unlink(missing_ok=True)
+    return jsonify(ok=True)
+
+
+@app.post("/api/films/<fid>/shots/<sid>/picture")
+def film_shot_upload(fid, sid):
+    """Replace a shot's picture with your own."""
+    from . import film
+    f = request.files.get("file")
+    if not f:
+        abort(400, "Choose a picture")
+    try:
+        film.set_shot_picture(fid, sid, f)
+    except (ValueError, OSError) as e:
+        abort(400, str(e))
+    return jsonify(ok=True)
+
+
+@app.post("/api/films/<fid>/preview")
+def film_preview(fid):
+    """A quick draft of the edit (half size), with the shots drawn so far."""
+    from . import film
+    try:
+        film.load(fid)
+    except (ValueError, OSError):
+        abort(404)
+    return _tool_job(lambda progress, cancelled: film.preview(fid, progress, cancelled))
+
+
+@app.get("/media/films/<fid>/preview.mp4")
+def film_preview_file(fid):
+    from . import film
+    try:
+        d = film.folder(fid)
+    except ValueError:
+        abort(404)
+    if not (d / "preview.mp4").exists():
+        abort(404)
+    return send_from_directory(d, "preview.mp4")
+
+
+@app.get("/media/films/<fid>/<sid>.png")
+def film_shot_png(fid, sid):
+    from . import film
+    try:
+        d = film.folder(fid) / "shots"
+    except ValueError:
+        abort(404)
+    if not (d / f"{secure_filename(sid)}.png").exists():
+        abort(404)
+    return send_from_directory(d, f"{secure_filename(sid)}.png")
+
+
+@app.post("/api/films/<fid>/talking/export")
+def film_talking_export(fid):
+    """Zip of the speaking shots (picture + voice track + manifest + the Kaggle notebook) for real lip-sync."""
+    from . import film
+    try:
+        film.load(fid)
+    except (ValueError, OSError):
+        abort(404)
+    only = (request.json or {}).get("shots") or None
+    return _tool_job(lambda progress, cancelled: film.export_talking(fid, progress, cancelled, only=only))
+
+
+@app.get("/media/films/<fid>/talking_export.zip")
+def film_talking_zip(fid):
+    from . import film
+    try:
+        d = film.folder(fid)
+    except ValueError:
+        abort(404)
+    if not (d / "talking_export.zip").exists():
+        abort(404)
+    return send_from_directory(d, "talking_export.zip", as_attachment=True,
+                               download_name=f"{fid}_talking_export.zip")
+
+
+@app.post("/api/films/<fid>/talking/import")
+def film_talking_import(fid):
+    """Talking clips back (a zip of <shot>.mp4, or one <shot>.mp4); the edit then uses them."""
+    from . import film
+    f = request.files.get("file")
+    if not f:
+        abort(400, "Choose the zip (or mp4) from the notebook")
+    try:
+        got = film.import_clips(fid, f)
+    except (ValueError, OSError) as e:
+        abort(400, str(e))
+    return jsonify(ok=True, imported=got)
+
+
+@app.delete("/api/films/<fid>/shots/<sid>/clip")
+def film_clip_remove(fid, sid):
+    from . import film
+    try:
+        film.remove_clip(fid, sid)
+    except ValueError:
+        abort(404)
+    return jsonify(ok=True)
+
+
+@app.get("/media/films/<fid>/clips/<sid>.mp4")
+def film_clip_file(fid, sid):
+    from . import film
+    try:
+        d = film.folder(fid) / "clips"
+    except ValueError:
+        abort(404)
+    if not (d / f"{secure_filename(sid)}.mp4").exists():
+        abort(404)
+    return send_from_directory(d, f"{secure_filename(sid)}.mp4")
+
+
+@app.post("/api/films/<fid>/make")
+def film_make(fid):
+    """Make the film as a background job: pictures, Hindi voices, sound, 16:9 and 9:16 videos."""
+    from . import film
+    from .ai import images
+    try:
+        film.load(fid)
+    except (ValueError, OSError):
+        abort(404)
+    if not images.status()["available"] or not images.best_ready():
+        abort(400, "The Film maker needs Best quality (FLUX.2): download it in Tools › 2 Image first.")
+    b = request.json or {}
+    formats = [f for f in (b.get("formats") or ["16:9", "9:16"]) if f in ("16:9", "9:16")] or ["16:9"]
+    size = "quick" if b.get("pictures") == "quick" else "full"
+    return _tool_job(lambda progress, cancelled: film.make(fid, progress, cancelled, formats=formats,
+                                                          picture_size=size))
 
 
 @app.post("/api/tools/cancel")

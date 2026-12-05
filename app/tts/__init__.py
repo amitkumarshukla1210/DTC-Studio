@@ -6,6 +6,7 @@
             incl. Hindi. Separate environment; GPU strongly recommended.
   piper   - Piper (engine GPL-3.0; each voice has its own licence). 40+ languages.
   sapi    - Windows built-in voices via pyttsx3 (fallback, not open-source voices).
+  parler  - Indic Parler-TTS (Apache-2.0): emotional Hindi voices, the feeling described in words. Own env.
   espeak  - eSpeak NG (GPL-3.0). 100+ languages, robotic sound. Last-resort fallback.
 """
 import re
@@ -14,12 +15,12 @@ from pathlib import Path
 
 from ..config import AUDIO_RATE
 from ..ffmpeg_utils import ffmpeg_bin
-from . import kokoro_engine, clone_engine, piper_engine, sapi_engine, espeak_engine
+from . import kokoro_engine, clone_engine, piper_engine, sapi_engine, espeak_engine, parler_engine
 
-ENGINES = {e.NAME: e for e in (kokoro_engine, clone_engine, piper_engine, sapi_engine, espeak_engine)}
+ENGINES = {e.NAME: e for e in (kokoro_engine, clone_engine, piper_engine, sapi_engine, espeak_engine, parler_engine)}
 
 # Rough synthesis speed: seconds of compute per second of audio on a typical 4-core laptop CPU.
-CPU_COST = {"kokoro": 0.35, "clone": 4.0, "piper": 0.08, "sapi": 0.1, "espeak": 0.02}
+CPU_COST = {"parler": 7.0, "kokoro": 0.35, "clone": 4.0, "piper": 0.08, "sapi": 0.1, "espeak": 0.02}
 GPU_COST = {"kokoro": 0.1, "clone": 0.5}
 
 
