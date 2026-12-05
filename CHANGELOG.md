@@ -10,7 +10,7 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 
 - Kaggle talking-video notebook: long shots are made in parts, so the collect step now takes the newest
   (complete) file of each shot instead of the first part only. Updated time estimate (about 4 GPU minutes
-  per second of video).
+  per second of video), also in the Film page help text.
 
 ## 1.16.1 — 2026-12-05
 - **Hindi subtitles readable on every Windows laptop.** The letters now join correctly (matras, half letters such
