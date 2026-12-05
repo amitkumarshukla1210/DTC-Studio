@@ -25,6 +25,7 @@ Story format (JSON) — see app/films/panchavati_part1.json for a complete examp
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import time
@@ -339,11 +340,11 @@ def _font(size, bold=False, script="latin"):
     from PIL import ImageFont
     names = {"latin": (["arialbd.ttf", "segoeuib.ttf"] if bold else ["arial.ttf", "segoeui.ttf"]) +
              ["/usr/share/fonts/truetype/dejavu/DejaVuSans" + ("-Bold" if bold else "") + ".ttf"],
-             "deva": ["Nirmala.ttf", "NirmalaB.ttf", "mangal.ttf",
+             "deva": (["NirmalaB.ttf"] if bold else []) + ["Nirmala.ttf", "Nirmala.ttc", "mangal.ttf",
                       "/usr/share/fonts/truetype/freefont/FreeSans" + ("Bold" if bold else "") + ".ttf"],
              "serif": ["georgiab.ttf", "timesbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"]}[script]
     for n in names:
-        for p in (n, f"C:/Windows/Fonts/{n}"):
+        for p in (f"C:/Windows/Fonts/{n}", n):            # the full path first: the Hindi shaper needs the file
             try:
                 return ImageFont.truetype(p, size)
             except OSError:
@@ -551,6 +552,59 @@ def _title(canvas, story, a, area, end=False):
     canvas.alpha_composite(layer)
 
 
+_SHAPERS = {}
+
+
+def _needs_shaper(text):
+    """Hindi needs real text shaping (matras, half letters). Pillow does it only with libraqm, which the usual
+    Windows install lacks; then uharfbuzz + freetype-py (both in requirements.txt) do it instead."""
+    if not any("\u0900" <= ch <= "\u097F" for ch in text):
+        return False
+    from PIL import features
+    return os.environ.get("DTC_FORCE_SHAPER") == "1" or not features.check("raqm")
+
+
+def _shaped_line(text, font, fill, stroke=0, stroke_fill=(0, 0, 0, 255)):
+    """One line of text shaped with HarfBuzz and drawn with FreeType: an RGBA image whose top edge is the text's
+    top (like anchor "mt"), plus the padding around it."""
+    import freetype
+    import uharfbuzz as hb
+    from PIL import Image, ImageChops, ImageFilter
+    key = (font.path, font.size)
+    if key not in _SHAPERS:
+        hf = hb.Font(hb.Face(hb.Blob.from_file_path(font.path)))
+        hf.scale = (font.size * 64, font.size * 64)
+        ft = freetype.Face(font.path)
+        ft.set_char_size(font.size * 64)
+        _SHAPERS[key] = (hf, ft)
+    hf, ft = _SHAPERS[key]
+    buf = hb.Buffer()
+    buf.add_str(text)
+    buf.guess_segment_properties()
+    hb.shape(hf, buf, {})
+    asc, desc = ft.size.ascender / 64, -ft.size.descender / 64
+    pad = stroke + 2
+    width = sum(p.x_advance for p in buf.glyph_positions) / 64
+    mask = Image.new("L", (int(width + 2 * pad) + 1, int(asc + desc + 2 * pad) + 1), 0)
+    x, base = float(pad), pad + asc
+    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+        ft.load_glyph(info.codepoint, freetype.FT_LOAD_RENDER)
+        bm = ft.glyph.bitmap
+        if bm.width and bm.rows:
+            g = Image.frombytes("L", (bm.width, bm.rows), bytes(bm.buffer), "raw", "L", bm.pitch)
+            gx = int(round(x + pos.x_offset / 64 + ft.glyph.bitmap_left))
+            gy = int(round(base - pos.y_offset / 64 - ft.glyph.bitmap_top))
+            box = (gx, gy, gx + g.width, gy + g.height)
+            if box[0] >= 0 and box[1] >= 0 and box[2] <= mask.width and box[3] <= mask.height:
+                mask.paste(ImageChops.lighter(mask.crop(box), g), box[:2])
+        x += pos.x_advance / 64
+    out = Image.new("RGBA", mask.size, (0, 0, 0, 0))
+    if stroke:
+        out.paste(Image.new("RGBA", mask.size, stroke_fill), (0, 0), mask.filter(ImageFilter.MaxFilter(2 * stroke + 1)))
+    out.paste(Image.new("RGBA", mask.size, fill), (0, 0), mask)
+    return out, pad
+
+
 def _subtitle(canvas, text, area, a=1.0, portrait=False):
     from PIL import Image, ImageDraw
     if not text:
@@ -558,12 +612,21 @@ def _subtitle(canvas, text, area, a=1.0, portrait=False):
     layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     x, y, w, h = area
-    f = _font(int(w * 0.046) if portrait else int(min(w, h * 1.7) * 0.032), True, "deva")
+    f = _font(int(w * 0.05) if portrait else int(min(w, h * 1.7) * 0.036), True, "deva")
     lines = _wrap(d, text, f, int(w * 0.86))[-2:]
     cy = (y + int(f.size * 0.6)) if portrait else (y + h - int(h * 0.05) - len(lines) * f.size * 1.35)
+    widest = max(d.textlength(ln, font=f) for ln in lines)          # a soft dark band behind the words
+    bx = int(widest / 2 + f.size * 0.7)
+    _round(d, (int(x + w / 2 - bx), int(cy - f.size * 0.35), int(x + w / 2 + bx),
+               int(cy + len(lines) * f.size * 1.35 + f.size * 0.05)), int(f.size * 0.4), (0, 0, 0, int(105 * a)))
+    shaper = _needs_shaper(text)
     for line in lines:
-        d.text((x + w / 2, cy), line, font=f, fill=(255, 255, 255, int(255 * a)), anchor="mt",
-               stroke_width=max(2, f.size // 14), stroke_fill=(0, 0, 0, int(220 * a)))
+        if shaper:
+            img, pad = _shaped_line(line, f, (255, 255, 255, int(255 * a)), max(2, f.size // 14), (0, 0, 0, int(220 * a)))
+            layer.paste(img, (int(x + w / 2 - img.width / 2), int(cy - pad)), img)
+        else:
+            d.text((x + w / 2, cy), line, font=f, fill=(255, 255, 255, int(255 * a)), anchor="mt",
+                   stroke_width=max(2, f.size // 14), stroke_fill=(0, 0, 0, int(220 * a)))
         cy += f.size * 1.35
     canvas.alpha_composite(layer)
 

@@ -6,6 +6,12 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.16.1 — 2026-12-05
+- **Hindi subtitles readable on every Windows laptop.** The letters now join correctly (matras, half letters such
+  as क्या, श्री), also where Windows lacked the text-shaping part. Run `update_windows.bat` once to get it.
+- Subtitles are a little larger, with a soft dark band behind them, so they stay readable over bright pictures.
+- Kaggle notebook: finds your upload wherever Kaggle puts it, and saves the clips in Kaggle's Output folder.
+
 ## 1.16.0 — 2026-12-04
 - **🎬 6 · Film: make a short film from a story, and edit it.** Every shot is drawn with Best quality; each character
   keeps the face, hair and costume of their main picture in 1 Character. Then Hindi voices, forest and river sounds,
