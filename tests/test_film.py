@@ -168,3 +168,22 @@ def test_talking_export_import_and_edit_with_a_clip(isolated, tmp_path, monkeypa
     assert out.stat().st_size > 1000
     assert c.delete(f"/api/films/{fid}/shots/b/clip").status_code == 200
     assert not (film.folder(fid) / "clips" / "b.mp4").exists()
+
+
+def test_hindi_subtitles_are_shaped_without_libraqm(monkeypatch):
+    """Windows Pillow usually has no libraqm: then HarfBuzz shapes the Hindi (क्या, श्री must join, not break)."""
+    pytest.importorskip("uharfbuzz")
+    pytest.importorskip("freetype")
+    from PIL import features
+    monkeypatch.setenv("DTC_FORCE_SHAPER", "1")
+    assert film._needs_shaper("क्या बात है") and not film._needs_shaper("READ ✓✓")
+    f = film._font(40, True, "deva")
+    img, pad = film._shaped_line("क्या श्रीराम", f, (255, 255, 255, 255), 2)
+    assert img.mode == "RGBA" and img.getbbox() is not None
+    if features.check("raqm"):                  # same width as Pillow's own correct shaping (a broken one is wider)
+        from PIL import ImageDraw
+        ref = ImageDraw.Draw(img).textlength("क्या श्रीराम", font=f)
+        assert abs((img.width - 2 * pad) - ref) < ref * 0.05
+    canvas = Image.new("RGBA", (960, 540), (40, 60, 40, 255))
+    film._subtitle(canvas, "क्या बात है! मैं ज़रूर आऊँगी।", (0, 0, 960, 540))
+    assert canvas.crop((0, 400, 960, 540)).getextrema()[0][1] > 200        # white letters at the bottom
