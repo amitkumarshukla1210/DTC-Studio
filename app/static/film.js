@@ -39,6 +39,7 @@ async function filmOpen(id) {
   filmDirty = false;
   $("#filmBox").classList.remove("hidden");
   $("#filmTitle").textContent = film.title + (film.part ? " — " + film.part : "");
+  $("#filmCopy3d").classList.toggle("hidden", film.style === "3d");
   filmRender();
   filmShowResult(r.result);
 }
@@ -223,6 +224,18 @@ if (document.body.dataset.tool === "film") {
       toast(`${r.shots} speaking shots (${r.minutes} min) ready`);
       location.href = r.zip;
     } catch (err) { toast(err.message, !/stopped/i.test(err.message)); }
+  };
+  $("#filmCopy3d").onclick = async () => {
+    if (!confirm("Make a new film with the same story and voices, drawn again in 3D animation style?\n\n" +
+      "First 3D characters are made from your saved characters, then all pictures are drawn on this laptop " +
+      "(several hours — use Pictures: Quick for about half the time). This film stays as it is.")) return;
+    try {
+      if (filmDirty) await filmSave();
+      const r = await api(`/api/films/${filmId}/copy3d`, { method: "POST", json: {} });
+      await filmLoadList();
+      await filmOpen(r.id);
+      toast("3D animation version created — click 🎬 Make the film to draw it");
+    } catch (err) { toast(err.message, true); }
   };
   $("#filmSaveEdits").onclick = async () => { try { await filmSave(); toast("Changes saved"); } catch (err) { toast(err.message, true); } };
   $("#filmSave").onclick = async () => {

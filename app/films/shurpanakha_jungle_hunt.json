@@ -1,0 +1,310 @@
+{
+ "title": "SHURPANAKHA'S JUNGLE HUNT",
+ "subtitle": "PANCHAVATI DIARIES",
+ "part": "EPISODE 1: TIGER TROUBLE",
+ "end_title": "TO BE CONTINUED...",
+ "end_subtitle": "EPISODE 2: THE BROTHERS",
+ "language": "hi",
+ "style": "3d",
+ "look": "3D animated feature film style, stylised characters with big expressive eyes and appealing proportions, smooth soft skin, rich vibrant colours, soft cinematic lighting, detailed high-quality 3D render",
+ "handles": {
+  "S": "@Shurpanakha_WildQueen"
+ },
+ "profile_stats": "3.2M followers",
+ "profile_bio": "Asura Royalty | Jungle Queen | Hunter",
+ "cast": {
+  "N": {
+   "name": "Narrator",
+   "engine": "parler",
+   "voice": "Divya speaks like a warm female storyteller, expressive and playful, with a clear voice at a moderate pace."
+  },
+  "S": {
+   "name": "Shurpanakha",
+   "engine": "parler",
+   "voice": "Divya speaks in a high-pitched young female voice, dramatic and highly expressive, at a fast pace."
+  }
+ },
+ "shots": [
+  {
+   "id": "01_jungle",
+   "who": null,
+   "move": "aerial",
+   "title": true,
+   "pic": "Breathtaking aerial view of the Panchavati jungle in ancient India at sunrise, giant banyan trees, a winding river, golden mist, birds flying",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.3,
+     "forest"
+    ]
+   ],
+   "secs": 5,
+   "lines": []
+  },
+  {
+   "id": "02_pose",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "pic": "full body from head to feet, standing in a forest clearing, front view, a smartphone in her left hand and a long hunting javelin in her right hand, arms held slightly away from her body, confident hero pose, simple uncluttered background",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.3,
+     "impact"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "N",
+     "पंचवटी का जंगल। और जंगल की सबसे बड़ी इन्फ्लुएंसर... शूर्पणखा!",
+     "She sounds dramatic, like a movie trailer."
+    ]
+   ]
+  },
+  {
+   "id": "03_run",
+   "who": "Shurpanakha",
+   "move": "track",
+   "overlay": [
+    "live",
+    "48.2K watching"
+   ],
+   "pic": "centred in the frame, full body, running fast through the jungle, smartphone held up in one hand recording herself, javelin in the other hand, hair flying, leaves swirling, dynamic action",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.2,
+     "whoosh"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "हेलो फ़ॉलोअर्स! आज लाइव हंटिंग है... टाइगर हंटिंग!",
+     "She sounds excited and breathless while running."
+    ]
+   ]
+  },
+  {
+   "id": "04_tracks",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, crouching low and pointing her smartphone camera at giant fresh tiger paw prints in the mud, wide excited eyes",
+   "music": "suspense",
+   "sfx": [
+    [
+     0.5,
+     "rise"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "S",
+     "देखो देखो... पंजे के निशान! एकदम फ़्रेश!",
+     "She whispers, thrilled."
+    ]
+   ]
+  },
+  {
+   "id": "05_tiger",
+   "who": null,
+   "move": "slowzoom",
+   "pic": "Full body side view of a huge striped Bengal tiger with bright amber eyes and thick white whiskers standing on a mossy rock in the jungle, powerful and proud, sunbeams through the trees",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.4,
+     "sting"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "N",
+     "और फिर... जंगल का असली राजा सामने आया।",
+     "She speaks slowly with suspense."
+    ]
+   ]
+  },
+  {
+   "id": "06_aim",
+   "who": "Shurpanakha",
+   "move": "push",
+   "pic": "centred in the frame, low angle, raising her javelin ready to throw, smartphone still in her other hand pointed at her own face, determined smirk",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     2.5,
+     "pop"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "S",
+     "रुको भैया... पहले सेल्फ़ी एंगल सेट कर लूँ।",
+     "She sounds casual and funny."
+    ]
+   ]
+  },
+  {
+   "id": "07_charge",
+   "who": null,
+   "move": "track",
+   "pic": "a huge striped Bengal tiger with bright amber eyes and thick white whiskers leaping through the air straight towards the camera, paws forward, mouth open in a roar, dust and leaves flying, motion blur",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.2,
+     "whoosh"
+    ],
+    [
+     1.6,
+     "impact"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "08_throw",
+   "who": "Shurpanakha",
+   "move": "track",
+   "pic": "centred in the frame, full body, throwing her javelin with full force, body twisted in a powerful action pose, speed lines, wind in her hair",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.3,
+     "whoosh"
+    ],
+    [
+     1.1,
+     "impact"
+    ]
+   ],
+   "secs": 3,
+   "lines": []
+  },
+  {
+   "id": "09_fall",
+   "who": null,
+   "move": "pullback",
+   "pic": "a huge striped Bengal tiger with bright amber eyes and thick white whiskers falling to the ground in a big cloud of dust and leaves, defeated, no blood, cartoon style",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     0.3,
+     "impact"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "N",
+     "एक ही वार में... खेल ख़त्म।",
+     "She sounds amazed."
+    ]
+   ]
+  },
+  {
+   "id": "10_victory",
+   "who": "Shurpanakha",
+   "move": "hold",
+   "pic": "centred in the frame, full body victory pose, one foot on a rock, javelin raised high, smartphone up for a selfie, the defeated tiger lying in the dust far behind her, no blood",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     1.0,
+     "click"
+    ]
+   ],
+   "secs": 4,
+   "lines": [
+    [
+     "S",
+     "ये रहा! हैशटैग टाइगर क्वीन!",
+     "She shouts proudly."
+    ]
+   ]
+  },
+  {
+   "id": "11_post",
+   "who": "Shurpanakha",
+   "move": "push",
+   "overlay": [
+    "status",
+    "शिकार पूरा! #TigerQueen #PanchavatiDiaries"
+   ],
+   "pic": "centred in the frame, close-up of her hands typing on her smartphone, posting a story, the glowing screen lighting her smiling face",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.3,
+     "typing"
+    ],
+    [
+     2.2,
+     "send"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "स्टोरी पोस्ट... डन!",
+     "She sounds satisfied."
+    ]
+   ]
+  },
+  {
+   "id": "12_likes",
+   "who": "Shurpanakha",
+   "move": "slowzoom",
+   "overlay": "profile",
+   "pic": "centred in the frame, her face lit by her phone, smug proud smile, notifications popping, sitting on a rock in the jungle",
+   "music": "desi_comedy",
+   "sfx": [
+    [
+     0.3,
+     "notify"
+    ],
+    [
+     1.0,
+     "notify"
+    ],
+    [
+     1.6,
+     "notify"
+    ]
+   ],
+   "secs": 5,
+   "lines": [
+    [
+     "S",
+     "दस हज़ार लाइक्स... दो मिनट में! हाय, मैं कितनी फ़ेमस हूँ!",
+     "She sounds vain and delighted."
+    ]
+   ]
+  },
+  {
+   "id": "13_end",
+   "who": null,
+   "move": "pullback",
+   "end": true,
+   "cut": "dissolve",
+   "pic": "Wide shot of the Panchavati jungle at dusk, a small thatched hermitage far away by the river, two mysterious figures with bows standing on a hill, ominous mood",
+   "music": "desi_epic",
+   "sfx": [
+    [
+     2.0,
+     "sting"
+    ]
+   ],
+   "secs": 7,
+   "lines": []
+  }
+ ]
+}

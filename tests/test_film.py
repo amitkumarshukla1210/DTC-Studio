@@ -187,3 +187,53 @@ def test_hindi_subtitles_are_shaped_without_libraqm(monkeypatch):
     canvas = Image.new("RGBA", (960, 540), (40, 60, 40, 255))
     film._subtitle(canvas, "क्या बात है! मैं ज़रूर आऊँगी।", (0, 0, 960, 540))
     assert canvas.crop((0, 400, 960, 540)).getextrema()[0][1] > 200        # white letters at the bottom
+
+
+def test_3d_animation_copy_reuses_voices_and_draws_from_3d_characters(isolated, monkeypatch):
+    from app.ai import images
+    story = {"title": "Toon", "cast": {"N": {"name": "Narrator"}},
+             "shots": [{"id": "a", "who": "Sita", "pic": "smiling in the forest", "lines": [["N", "कहानी"]]},
+                       {"id": "b", "who": None, "pic": "a hut by the river"}]}
+    fid = film.save(story, "toon")
+    (film.folder(fid) / "voice").mkdir(parents=True)
+    (film.folder(fid) / "voice" / "a_0_abc.wav").write_bytes(b"RIFF")
+    (film.folder(fid) / "shots").mkdir()
+    Image.new("RGB", (64, 36)).save(film.folder(fid) / "shots" / "a.png")
+    tools._dir("images")
+    Image.new("RGB", (64, 64), "brown").save(tools.MEDIA / "images" / "sita_real.png")
+    monkeypatch.setattr(tools, "refs", lambda kind: [{"name": "Sita", "description": "a young woman", "image": "sita_real.png"}])
+    calls = []
+    monkeypatch.setattr(images, "edit", lambda src, text, **k: calls.append((Path(src).name, text)) or b"PNG")
+    monkeypatch.setattr(images, "generate", lambda prompts, *a, **k: [b"PNG" for _ in prompts])
+
+    c = app.test_client()
+    new = c.post(f"/api/films/{fid}/copy3d").get_json()["id"]
+    assert new == "toon-3d"
+    s3 = film.load(new)
+    assert s3["style"] == "3d" and s3["look"] == film.LOOK_3D and s3["shots"] == story["shots"]
+    assert (film.folder(new) / "voice" / "a_0_abc.wav").exists()          # the voices are reused
+    assert not (film.folder(new) / "shots").exists()                       # the pictures are drawn again
+    assert c.post(f"/api/films/{fid}/copy3d").get_json()["id"] == new      # a second click opens the same copy
+    assert any(f["title"] == "Toon (3D animation)" for f in c.get("/api/films").get_json()["films"])
+
+    film.make_characters(new, s3)
+    film.make_pictures(new, s3)
+    assert calls[0] == ("sita_real.png", film.CHAR_3D)                          # 3D portrait from the real character
+    assert "animated character" in calls[1][1]   # the shot uses the 3D portrait
+    assert calls[1][0] == film._char_file(new, "Sita").name
+    assert film._char_file(new, "Sita").exists() and (film.folder(new) / "shots" / "b.png").exists()
+    film.make_characters(new, s3)
+    assert len(calls) == 2                                                 # made once
+
+
+def test_3d_jungle_hunt_example_is_complete():
+    story = film.examples()["shurpanakha_jungle_hunt"]
+    assert film.is_3d(story) and story["look"] == film.LOOK_3D
+    assert 50 <= sum(s["secs"] for s in story["shots"]) <= 75                  # about one minute
+    assert story["shots"][0].get("title") and story["shots"][-1].get("end")
+    for s in story["shots"]:
+        assert s.get("who") in (None, "Shurpanakha") and s["pic"]
+        for spk, text, *feel in s.get("lines", []):
+            assert spk in story["cast"] and any("ऀ" <= ch <= "ॿ" for ch in text), text
+        for _, name in s.get("sfx", []):
+            assert name in __import__("app.ai.library", fromlist=["SFX"]).SFX, name

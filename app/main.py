@@ -330,6 +330,16 @@ def film_put(fid):
     return jsonify(ok=True)
 
 
+@app.post("/api/films/<fid>/copy3d")
+def film_copy_3d(fid):
+    """The same film again in 3D animation style (a new film; voices are reused, pictures are drawn on the laptop)."""
+    from . import film
+    try:
+        return jsonify(id=film.copy_as_3d(fid))
+    except (ValueError, OSError):
+        abort(404)
+
+
 @app.post("/api/films/<fid>/shots/<sid>/redo")
 def film_redo_shot(fid, sid):
     """Draw one shot again (its picture is removed; the next Make draws it)."""
