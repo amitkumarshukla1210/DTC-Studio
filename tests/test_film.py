@@ -224,3 +224,16 @@ def test_3d_animation_copy_reuses_voices_and_draws_from_3d_characters(isolated, 
     assert film._char_file(new, "Sita").exists() and (film.folder(new) / "shots" / "b.png").exists()
     film.make_characters(new, s3)
     assert len(calls) == 2                                                 # made once
+
+
+def test_3d_jungle_hunt_example_is_complete():
+    story = film.examples()["shurpanakha_jungle_hunt"]
+    assert film.is_3d(story) and story["look"] == film.LOOK_3D
+    assert 50 <= sum(s["secs"] for s in story["shots"]) <= 75                  # about one minute
+    assert story["shots"][0].get("title") and story["shots"][-1].get("end")
+    for s in story["shots"]:
+        assert s.get("who") in (None, "Shurpanakha") and s["pic"]
+        for spk, text, *feel in s.get("lines", []):
+            assert spk in story["cast"] and any("ऀ" <= ch <= "ॿ" for ch in text), text
+        for _, name in s.get("sfx", []):
+            assert name in __import__("app.ai.library", fromlist=["SFX"]).SFX, name
