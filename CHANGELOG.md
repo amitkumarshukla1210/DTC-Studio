@@ -6,6 +6,13 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.17.0 — 2026-12-06
+
+- Film: **🧸 Make a 3D animation version** — a new film with the same story, edit and Hindi voices (reused, not made
+  again), drawn as a 3D animated movie on the laptop. First one 3D portrait is made per character from your saved
+  character picture, then every shot is drawn from that portrait so the cartoon faces stay the same. The original
+  film is not changed.
+
 ## 1.16.2 — 2026-12-05
 
 - Kaggle talking-video notebook: long shots are made in parts, so the collect step now takes the newest

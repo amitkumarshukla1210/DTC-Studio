@@ -87,7 +87,8 @@ def films():
         fid = d.parent.name
         shots = s.get("shots", [])
         made = sum((d.parent / "shots" / f"{x['id']}.png").exists() for x in shots)
-        out.append({"id": fid, "title": s.get("title", fid), "shots": len(shots), "pictures": made,
+        out.append({"id": fid, "title": s.get("title", fid) + (" (3D animation)" if is_3d(s) else ""),
+                    "shots": len(shots), "pictures": made,
                     "videos": [v.name for v in sorted(tools._dir("videos").glob(f"film_{fid}_*.mp4"))]})
     return out
 
@@ -99,14 +100,67 @@ def _character(name):
     return next((r for r in tools.refs("characters") if r["name"].lower() == str(name).lower().lstrip("@")), None)
 
 
+LOOK_3D = ("3D animated feature film style, stylised characters with big expressive eyes and appealing proportions, "
+           "smooth soft skin, rich vibrant colours, soft cinematic lighting, detailed high-quality 3D render")
+CHAR_3D = ("Turn this person into a 3D animated movie character: keep the same face shape, hair, skin tone, jewellery "
+           "and clothes, stylised with big expressive eyes, smooth soft skin and appealing proportions. Head and "
+           "shoulders, friendly neutral expression, plain soft studio background. " + LOOK_3D + ".")
+
+
+def is_3d(story):
+    return story.get("style") == "3d"
+
+
+def _char_file(fid, name):
+    return folder(fid) / "chars" / f"{_slug(name)}.png"
+
+
 def shot_prompt(shot, story):
     ch = _character(shot.get("who"))
     style = story.get("look", "Photorealistic cinematic film still, natural skin, sharp focus on the face, "
                                 "professional colour grading, atmospheric light")
     if ch:
-        return (f"The same person as in this picture, with exactly the same face, hair, skin tone, jewellery and "
+        who = "animated character" if is_3d(story) else "person"
+        return (f"The same {who} as in this picture, with exactly the same face, hair, skin tone, jewellery and "
                 f"clothes: {ch['description']}. Now {shot['pic']}. {style}.")
     return f"{shot['pic']}. {style}."
+
+
+def make_characters(fid, story, progress=lambda f, m: None, cancelled=lambda: False, size="full"):
+    """3D films: one 3D-animated portrait per character, made once from the saved (real) character picture, so that
+    every shot shows the same cartoon face. Kept in the film's chars/ folder (delete one to draw it again)."""
+    if not is_3d(story):
+        return
+    from .ai import images
+    names = []
+    for s in story["shots"]:
+        ch = _character(s.get("who"))
+        if ch and ch.get("image") and ch["name"] not in names and not _char_file(fid, ch["name"]).exists():
+            names.append(ch["name"])
+    for k, name in enumerate(names):
+        if cancelled():
+            return
+        progress(k / max(1, len(names)), f"3D character {k + 1} of {len(names)} · {name}")
+        ch = _character(name)
+        png = images.edit(tools.media_path("images", ch["image"]), CHAR_3D, size=size)
+        f = _char_file(fid, name)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(png)
+
+
+def copy_as_3d(fid):
+    """A new film with the same story, voices and edit, drawn again in 3D animation style (pictures, talking clips
+    and results are not copied: the new pictures are made on the laptop)."""
+    import shutil
+    story = load(fid)
+    story["style"], story["look"] = "3d", LOOK_3D
+    new = (fid[:57] + "-3d") if not fid.endswith("-3d") else fid
+    if (folder(new) / "story.json").exists():
+        return new
+    save(story, new)
+    if (folder(fid) / "voice").is_dir():                      # same lines and voices: nothing to make again
+        shutil.copytree(folder(fid) / "voice", folder(new) / "voice", dirs_exist_ok=True)
+    return new
 
 
 def make_pictures(fid, story, progress=lambda f, m: None, cancelled=lambda: False, size="full"):
@@ -122,7 +176,10 @@ def make_pictures(fid, story, progress=lambda f, m: None, cancelled=lambda: Fals
         progress(k / max(1, len(todo)), f"Picture {k + 1} of {len(todo)} · {s['id']}")
         ch = _character(s.get("who"))
         text = shot_prompt(s, story)
-        if ch and ch.get("image"):
+        face = _char_file(fid, ch["name"]) if ch and is_3d(story) else None
+        if face is not None and face.exists():
+            png = images.edit(face, text, size=size, aspect="16:9")
+        elif ch and ch.get("image"):
             png = images.edit(tools.media_path("images", ch["image"]), text, size=size, aspect="16:9")
         else:
             prompt = director.plan(text, 1, s.get("shot", "wide" if not ch else "auto"), long=True, use_ai=False)[0][0]
@@ -760,7 +817,10 @@ def make(fid, progress=lambda stage, f, m: None, cancelled=lambda: False, format
     from .video import Cancelled
     story = load(fid)
     d = folder(fid)
-    make_pictures(fid, story, lambda f, m: progress("1/4 Pictures", f * 0.6, m), cancelled, size=picture_size)
+    make_characters(fid, story, lambda f, m: progress("1/4 Pictures", f * 0.05, m), cancelled, size=picture_size)
+    if cancelled():
+        raise Cancelled()
+    make_pictures(fid, story, lambda f, m: progress("1/4 Pictures", 0.05 + f * 0.55, m), cancelled, size=picture_size)
     if cancelled():
         raise Cancelled()
     voices = make_voices(fid, story, lambda f, m: progress("2/4 Hindi voices", 0.6 + f * 0.05, m), cancelled)
