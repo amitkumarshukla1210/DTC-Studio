@@ -9,9 +9,9 @@ let filmDirty = false;
 const MOVES = { push: "Push in", slowzoom: "Slow zoom", hold: "Hold (almost still)", pan: "Pan", track: "Tracking",
   aerial: "Aerial glide", orbit: "Orbit", pullback: "Pull back" };
 const MOODS = { "": "No music (silence)", desi_comedy: "Desi comedy (tabla, sitar)", desi_calm: "Desi calm (tanpura, flute)",
-  desi_epic: "Desi epic (dhol, cliffhanger)", comedy: "Comedy", suspense: "Suspense", cinematic: "Cinematic",
+  desi_epic: "Desi epic (dhol, cliffhanger)", action: "Action (war drums, chase, fight)", comedy: "Comedy", suspense: "Suspense", cinematic: "Cinematic",
   calm: "Calm", documentary: "Documentary", corporate: "Corporate", tech: "Tech" };
-const SFX = ["notify", "send", "buzz", "typing", "pop", "sting", "chime", "whoosh", "rise", "impact", "click", "birds", "river"];
+const SFX = ["notify", "send", "buzz", "typing", "pop", "sting", "chime", "whoosh", "rise", "impact", "click", "birds", "river", "jungle", "wind", "roar", "growl", "heartbeat"];
 
 const opt = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${esc(k)}"${k === (sel ?? "") ? " selected" : ""}>${esc(v)}</option>`).join("");
 const speakers = () => Object.fromEntries(Object.entries(film.cast || { N: { name: "Narrator" } }).map(([k, v]) => [k, v.name || k]));
@@ -61,7 +61,7 @@ function filmRender() {
   const sp = speakers();
   $("#filmMix").innerHTML = `
     <label>Music <input type="range" min="0" max="2" step="0.1" value="${film.mix.music}" data-mix="music"></label>
-    <label>Forest sounds <input type="range" min="0" max="2" step="0.1" value="${film.mix.ambience}" data-mix="ambience"></label>
+    <label>Jungle & wind <input type="range" min="0" max="2" step="0.1" value="${film.mix.ambience}" data-mix="ambience"></label>
     <label>Effects <input type="range" min="0" max="2" step="0.1" value="${film.mix.effects}" data-mix="effects"></label>
     <label class="check"><input type="checkbox" data-mix="subtitles" ${film.mix.subtitles ? "checked" : ""}> Hindi subtitles</label>`;
   $("#filmShots").innerHTML = film.shots.map((s, i) => {
@@ -224,6 +224,14 @@ if (document.body.dataset.tool === "film") {
       toast(`${r.shots} speaking shots (${r.minutes} min) ready`);
       location.href = r.zip;
     } catch (err) { toast(err.message, !/stopped/i.test(err.message)); }
+  };
+  $("#filmActionSound").onclick = async () => {
+    try {
+      if (filmDirty) await filmSave();
+      await api(`/api/films/${filmId}/action-sound`, { method: "POST", json: {} });
+      await filmOpen(filmId);
+      toast("Action-movie sound added — click 🎬 Make the film (pictures are not drawn again)");
+    } catch (err) { toast(err.message, true); }
   };
   $("#filmCopy3d").onclick = async () => {
     if (!confirm("Make a new film with the same story and voices, drawn again in 3D animation style?\n\n" +

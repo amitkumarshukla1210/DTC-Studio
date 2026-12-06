@@ -34,8 +34,20 @@
    "music": "desi_epic",
    "sfx": [
     [
+     0,
+     "jungle"
+    ],
+    [
+     0,
+     "wind"
+    ],
+    [
      0.3,
-     "forest"
+     "rise"
+    ],
+    [
+     3.2,
+     "growl"
     ]
    ],
    "secs": 5,
@@ -48,6 +60,10 @@
    "pic": "full body from head to feet, standing in a forest clearing, front view, a smartphone in her left hand and a long hunting javelin in her right hand, arms held slightly away from her body, confident hero pose, simple uncluttered background",
    "music": "desi_epic",
    "sfx": [
+    [
+     0,
+     "jungle"
+    ],
     [
      0.3,
      "impact"
@@ -71,10 +87,22 @@
     "48.2K watching"
    ],
    "pic": "centred in the frame, full body, running fast through the jungle, smartphone held up in one hand recording herself, javelin in the other hand, hair flying, leaves swirling, dynamic action",
-   "music": "desi_comedy",
+   "music": "action",
    "sfx": [
     [
+     0,
+     "jungle"
+    ],
+    [
+     0,
+     "wind"
+    ],
+    [
      0.2,
+     "whoosh"
+    ],
+    [
+     2.4,
      "whoosh"
     ]
    ],
@@ -95,8 +123,20 @@
    "music": "suspense",
    "sfx": [
     [
+     0,
+     "jungle"
+    ],
+    [
      0.5,
      "rise"
+    ],
+    [
+     0.6,
+     "heartbeat"
+    ],
+    [
+     2.4,
+     "growl"
     ]
    ],
    "secs": 4,
@@ -116,8 +156,20 @@
    "music": "desi_epic",
    "sfx": [
     [
+     0,
+     "jungle"
+    ],
+    [
+     0,
+     "wind"
+    ],
+    [
      0.4,
      "sting"
+    ],
+    [
+     0.9,
+     "roar"
     ]
    ],
    "secs": 5,
@@ -134,8 +186,16 @@
    "who": "Shurpanakha",
    "move": "push",
    "pic": "centred in the frame, low angle, raising her javelin ready to throw, smartphone still in her other hand pointed at her own face, determined smirk",
-   "music": "desi_comedy",
+   "music": "suspense",
    "sfx": [
+    [
+     0,
+     "jungle"
+    ],
+    [
+     0.2,
+     "heartbeat"
+    ],
     [
      2.5,
      "pop"
@@ -155,8 +215,16 @@
    "who": null,
    "move": "track",
    "pic": "a huge striped Bengal tiger with bright amber eyes and thick white whiskers leaping through the air straight towards the camera, paws forward, mouth open in a roar, dust and leaves flying, motion blur",
-   "music": "desi_epic",
+   "music": "action",
    "sfx": [
+    [
+     0,
+     "wind"
+    ],
+    [
+     0.1,
+     "roar"
+    ],
     [
      0.2,
      "whoosh"
@@ -174,8 +242,12 @@
    "who": "Shurpanakha",
    "move": "track",
    "pic": "centred in the frame, full body, throwing her javelin with full force, body twisted in a powerful action pose, speed lines, wind in her hair",
-   "music": "desi_epic",
+   "music": "action",
    "sfx": [
+    [
+     0,
+     "wind"
+    ],
     [
      0.3,
      "whoosh"
@@ -195,6 +267,14 @@
    "pic": "a huge striped Bengal tiger with bright amber eyes and thick white whiskers falling to the ground in a big cloud of dust and leaves, defeated, no blood, cartoon style",
    "music": "desi_epic",
    "sfx": [
+    [
+     0,
+     "jungle"
+    ],
+    [
+     0.2,
+     "growl"
+    ],
     [
      0.3,
      "impact"
@@ -216,6 +296,14 @@
    "pic": "centred in the frame, full body victory pose, one foot on a rock, javelin raised high, smartphone up for a selfie, the defeated tiger lying in the dust far behind her, no blood",
    "music": "desi_comedy",
    "sfx": [
+    [
+     0,
+     "jungle"
+    ],
+    [
+     0.2,
+     "impact"
+    ],
     [
      1.0,
      "click"
@@ -306,5 +394,11 @@
    "secs": 7,
    "lines": []
   }
- ]
+ ],
+ "mix": {
+  "music": 1.3,
+  "ambience": 1.4,
+  "effects": 1.3,
+  "subtitles": true
+ }
 }

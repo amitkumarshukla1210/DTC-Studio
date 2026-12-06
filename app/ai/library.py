@@ -22,6 +22,8 @@ MOODS = {
     "desi_comedy": {"label": "Desi comedy — tabla and playful sitar (Bollywood)", "bpm": 104, "templates": []},
     "desi_calm": {"label": "Desi calm — tanpura drone and bansuri flute", "bpm": 66, "templates": []},
     "desi_epic": {"label": "Desi epic — dhol, low strings and shehnai (cliffhanger)", "bpm": 76, "templates": []},
+    "action": {"label": "Action — fast war drums, driving strings and brass hits (chase, fight)", "bpm": 140,
+               "templates": []},
 }
 SFX = {
     "whoosh": "Whoosh (slide change)",
@@ -38,6 +40,11 @@ SFX = {
     "typing": "Typing on a phone",
     "sting": "Dramatic orchestral sting",
     "pop": "Comedy pop (reaction)",
+    "jungle": "Dangerous jungle — deep wind, insects, distant calls (20 s, loops)",
+    "wind": "Strong wind gusts (20 s, loops)",
+    "roar": "Tiger roar",
+    "growl": "Low tiger growl",
+    "heartbeat": "Heartbeat (tension)",
 }
 
 # chord progressions as MIDI notes (root position triads / sevenths)
@@ -49,6 +56,7 @@ PROGRESSIONS = {
     "tech": [[40, 52, 55, 59], [36, 48, 52, 55], [43, 50, 55, 59], [38, 50, 54, 57]],           # Em C G D
     "comedy": [[48, 52, 55, 60], [45, 48, 52, 57], [41, 45, 48, 53], [43, 47, 50, 55]],         # C Am F G
     "suspense": [[38, 50, 53, 56], [37, 49, 53, 56], [35, 47, 50, 53], [36, 48, 51, 55]],       # dark, chromatic
+    "action": [[38, 50, 53, 57], [38, 50, 53, 57], [34, 46, 50, 53], [36, 48, 52, 55]],         # Dm Dm Bb C
 }
 
 
@@ -362,6 +370,26 @@ def compose(mood, bars=16, seed=7):
                 for k in range(8):
                     _add(L, _timpani(0.2 + 0.03 * k), t0 + 2 * beat + k * beat / 4)
                     _add(R, _timpani(0.2 + 0.03 * k), t0 + 2 * beat + k * beat / 4)
+        elif mood == "action":                       # war drums on every beat, 16th-note string ostinato, brass hits
+            for k in range(4):
+                _add(L, _dhol(0.7), t0 + k * beat)
+                _add(R, _dhol(0.7), t0 + k * beat + 0.004)
+                _add(L, _kick(0.5), t0 + k * beat + beat * 0.75)
+                _add(R, _kick(0.5), t0 + k * beat + beat * 0.75)
+            for k in range(8):
+                h = _hat(rng, 0.09)
+                _add(L if k % 2 else R, h, t0 + k * beat / 2 + beat / 4)
+            for k in range(16):
+                m = chord[0] + 12 + (0, 0, 7, 0, 12, 0, 7, 3)[k % 8]
+                x = _pluck(m, beat / 3, 0.9 if k % 4 == 0 else 0.65)
+                _add(L if k % 2 else R, x, t0 + k * beat / 4)
+            brass = sum(_pad(m, beat * 1.2) for m in chord[1:]) * 1.6
+            _add(L, brass, t0)
+            _add(R, brass, t0 + 0.01)
+            if b % 4 == 3:                           # timpani roll into the next phrase
+                for k in range(8):
+                    _add(L, _timpani(0.25 + 0.04 * k), t0 + 2 * beat + k * beat / 4)
+                    _add(R, _timpani(0.25 + 0.04 * k), t0 + 2 * beat + k * beat / 4)
         elif mood == "cinematic":
             _add(L, _timpani(), t0)
             _add(R, _timpani(), t0)
@@ -392,6 +420,39 @@ def _bird(rng):
         out.append(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) ** 2)
         out.append(np.zeros(int(rng.uniform(0.02, 0.06) * SR)))
     return (np.concatenate(out) * 0.6).astype(np.float32)
+
+
+def _lowpass(x, k):
+    """One-pole low-pass; k may be a number or an array (a moving cut-off)."""
+    k = np.broadcast_to(np.asarray(k, dtype=np.float32), x.shape)
+    y = np.zeros_like(x)
+    a = 0.0
+    for i in range(len(x)):
+        a += k[i] * (x[i] - a)
+        y[i] = a
+    return y
+
+
+def _looped(y):
+    """Cross-fade the end into the start so a long ambience loops without a click."""
+    fade = int(0.5 * SR)
+    y = y.copy()
+    y[:fade] = y[:fade] * np.linspace(0, 1, fade) + y[-fade:] * np.linspace(1, 0, fade)
+    return y[: len(y) - fade]
+
+
+def _roar(rng, d, f0, f1, rough):
+    """A big-cat roar: a buzzy voice that slides up then falls, with a rough, breathy throat."""
+    t = _t(d)
+    shape = np.sin(np.pi * np.minimum(t / (d * 0.35), 1) / 2) * np.exp(-np.maximum(t - d * 0.35, 0) * 2.2 / d * 2)
+    f = f0 + (f1 - f0) * np.sin(np.pi * t / d) ** 0.7 + 6 * rng.standard_normal(len(t)).cumsum() / np.sqrt(len(t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    voice = sum(np.sin(k * ph) / k ** 0.8 for k in range(1, 14))
+    voice *= 1 + rough * np.sin(2 * np.pi * 28 * t + rng.uniform(0, 6))          # throat flutter
+    breath = _lowpass(rng.standard_normal(len(t)).astype(np.float32), 0.12) * 3
+    x = (voice * 0.5 + breath) * shape
+    x = _lowpass(x.astype(np.float32), 0.25 + 0.2 * shape)                         # opens up at the loudest part
+    return x
 
 
 def sfx(name):
@@ -486,6 +547,49 @@ def sfx(name):
             f = _hz(m)
             x += sum(np.sin(2 * np.pi * f * k * t) * 0.6 ** k for k in range(1, 6)) * np.exp(-t * 1.2)
         x = x * np.minimum(1, t * 40) + np.concatenate([_timpani(1.0), np.zeros(len(t) - len(_timpani()))])
+    elif name == "roar":
+        x = _roar(rng, 2.6, 95, 210, 0.45)
+        x = np.concatenate([x, np.zeros(int(0.8 * SR), np.float32)])
+        x = x + 0.25 * np.concatenate([np.zeros(int(0.12 * SR), np.float32), x[: -int(0.12 * SR)]])   # jungle echo
+    elif name == "growl":
+        x = _roar(rng, 1.8, 55, 85, 0.8)
+    elif name == "heartbeat":
+        d = 2.4
+        x = np.zeros(int(d * SR), dtype=np.float32)
+        tt = _t(0.25)
+        beat = (np.sin(2 * np.pi * 55 * tt) * np.exp(-tt * 18)).astype(np.float32)
+        for at in (0.0, 0.22, 1.2, 1.42):
+            _add(x, beat * (1 if at in (0.0, 1.2) else 0.7), at)
+    elif name == "wind":
+        d = 20.0
+        n = int(d * SR)
+        t = _t(d)
+        gust = 0.35 + 0.65 * np.clip(np.sin(2 * np.pi * t / 7) * 0.6 + np.sin(2 * np.pi * t / 2.9 + 1) * 0.4, 0, 1) ** 1.5
+        y = _lowpass(rng.standard_normal(n).astype(np.float32), 0.006 + 0.03 * gust)    # brighter when it gusts
+        y /= np.max(np.abs(y)) + 1e-9
+        whistle = np.sin(2 * np.pi * np.cumsum(520 + 160 * gust) / SR) * 0.06 * gust ** 2
+        x = _looped((y * gust + whistle).astype(np.float32))
+    elif name == "jungle":
+        d = 20.0
+        n = int(d * SR)
+        t = _t(d)
+        wind = _lowpass(rng.standard_normal(n).astype(np.float32), 0.003)
+        wind /= np.max(np.abs(wind)) + 1e-9
+        y = wind * (0.6 + 0.4 * np.sin(2 * np.pi * t / 10) ** 2)
+        y += 0.10 * np.sin(2 * np.pi * 49 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 5))   # low danger drone
+        cic = np.sin(2 * np.pi * 4700 * t) * (np.sin(2 * np.pi * 38 * t) > 0.3)            # cicadas, in waves
+        y += 0.05 * cic * np.clip(np.sin(2 * np.pi * t / 6.5), 0, 1)
+        for at in rng.uniform(0, d - 0.5, 60):                                           # crickets
+            tt = _t(0.12)
+            _add(y, (np.sin(2 * np.pi * 4200 * tt) * (np.sin(2 * np.pi * 60 * tt) > 0) * 0.05).astype(np.float32), at)
+        for at in rng.uniform(0, d - 1.5, 7):                                            # distant calls
+            tt = _t(rng.uniform(0.6, 1.1))
+            f = rng.uniform(380, 650) * (1 + 0.3 * np.sin(np.pi * tt / tt[-1]))
+            call = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / tt[-1]) ** 2
+            _add(y, (call * 0.12).astype(np.float32), at)
+        for at in rng.uniform(0, d - 1, 8):
+            _add(y, _bird(rng) * 0.15, at)
+        x = _looped(y.astype(np.float32))
     elif name == "pop":
         d = 0.25
         t = _t(d)

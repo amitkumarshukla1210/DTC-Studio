@@ -340,6 +340,18 @@ def film_copy_3d(fid):
         abort(404)
 
 
+@app.post("/api/films/<fid>/action-sound")
+def film_action_sound(fid):
+    """Action-movie sound for this film: louder music, jungle, wind, roars, heartbeats and fast action music."""
+    from . import film
+    try:
+        story = film.action_sound(film.load(fid))
+    except (ValueError, OSError):
+        abort(404)
+    film.save(story, fid)
+    return jsonify(story=story)
+
+
 @app.post("/api/films/<fid>/shots/<sid>/redo")
 def film_redo_shot(fid, sid):
     """Draw one shot again (its picture is removed; the next Make draws it)."""

@@ -6,6 +6,16 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.18.0 — 2026-12-06
+
+- Film: **💥 Action-movie sound** button — louder music, a dangerous-jungle ambience, wind gusts, tiger roars and
+  growls, a heartbeat while aiming or tracking, and new fast **Action** music (war drums, driving strings, brass
+  hits) for chases and fights. Pictures and voices are not made again. A film made from an example takes the
+  example's own sound plan.
+- New sounds in the library (made by the app itself, copyright-free): jungle, wind, roar, growl, heartbeat.
+- Music now plays louder and dips less under the voices.
+- The example *Shurpanakha's Jungle Hunt* now has the full action-movie sound.
+
 ## 1.17.1 — 2026-12-06
 
 - Film: fixed "expected str, bytes or os.PathLike object, not NoneType" when making a film whose voices use the

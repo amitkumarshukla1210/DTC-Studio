@@ -163,6 +163,53 @@ def copy_as_3d(fid):
     return new
 
 
+ACTION_WORDS = r"\b(run|runs|running|chase|chasing|charge|charging|leap|leaping|jump|throw|throwing|fight|attack|battle|strike)"
+DANGER_WORDS = r"\b(aim|aiming|stalk|track|tracks|paw prints|hide|hiding|creep|danger)"
+BEAST_WORDS = r"\b(tiger|lion|leopard|beast|demon|monster|wolf)"
+WILD_WORDS = r"\b(jungle|forest|woods|trees|clearing|grass|rock|river|hermitage)"
+
+
+def action_sound(story):
+    """Make the film sound like an action movie: louder music, jungle and wind under the outdoor shots, roars where
+    a beast is seen, heartbeats while aiming or tracking, fast action music for the chase and the fight. A film made
+    from an example takes the example's own sound plan (matched by title). Pictures and voices are not touched."""
+    ex = next((e for e in examples().values() if e.get("title") == story.get("title")), None)
+    plan = {x["id"]: x for x in (ex or {}).get("shots", [])} if ex and ex.get("mix") else {}
+    for s in story.get("shots", []):
+        if s["id"] in plan:
+            s["music"], s["sfx"] = plan[s["id"]].get("music"), [list(x) for x in plan[s["id"]].get("sfx") or []]
+            continue
+        pic = str(s.get("pic", "")).lower()
+        sfx = [x for x in s.get("sfx") or [] if x[1] != "forest"]
+        have = {x[1] for x in sfx}
+
+        def add(at, name):
+            if name not in have:
+                sfx.append([at, name])
+                have.add(name)
+        if s.get("end"):
+            s["sfx"] = sfx
+            continue
+        if re.search(WILD_WORDS, pic):
+            add(0, "jungle")
+        if re.search(ACTION_WORDS, pic):
+            s["music"] = "action"
+            add(0, "wind")
+            add(0.2, "whoosh")
+        elif re.search(DANGER_WORDS, pic):
+            s["music"] = "suspense"
+            add(0.3, "heartbeat")
+        if re.search(BEAST_WORDS, pic):
+            add(0.6, "roar")
+        s["sfx"] = sorted(sfx, key=lambda x: float(x[0]))
+    m = {"music": 1.0, "ambience": 1.0, "effects": 1.0, "subtitles": True, **(story.get("mix") or {})}
+    for k, v in ((ex or {}).get("mix") or {"music": 1.3, "ambience": 1.4, "effects": 1.3}).items():
+        if k != "subtitles":
+            m[k] = max(float(m.get(k, 1)), float(v))
+    story["mix"] = m
+    return story
+
+
 def make_pictures(fid, story, progress=lambda f, m: None, cancelled=lambda: False, size="full"):
     from . import director
     from .ai import images
@@ -320,6 +367,9 @@ def _smooth(env, ms=180):
     return np.concatenate([out, np.full(len(env) - len(out), out[-1] if len(out) else 1)])
 
 
+LOOPS = {"river": 0.16, "jungle": 0.3, "wind": 0.22}   # looping sounds that run under a whole shot
+
+
 def mix(plan, total, out_wav, levels=None):
     """Voices on top; sound effects; ambience under everything; music beds that duck under the voices and
     change with the mood of each shot (with crossfades). Writes a 48 kHz stereo WAV."""
@@ -331,7 +381,6 @@ def mix(plan, total, out_wav, levels=None):
     amb = np.zeros(n, dtype=np.float32)
     music = np.zeros((n, 2), dtype=np.float32)
     forest = _read(library.sfx_file("forest"))
-    river = _read(library.sfx_file("river"))
     for p in plan:
         s = p["shot"]
         a, b = int(p["start"] * SR), int((p["start"] + p["len"]) * SR)
@@ -342,14 +391,15 @@ def mix(plan, total, out_wav, levels=None):
             i = int(line["at"] * SR)
             voice[i:i + len(x)] += x[: max(0, n - i)]
         for at, name in s.get("sfx") or []:
-            if name == "river":
-                amb[a:b] += _loop(river, b - a)[: b - a] * 0.16
+            if name in LOOPS:                     # a looping bed under the whole shot (river, jungle, wind)
+                amb[a:b] += _loop(_read(library.sfx_file(name)), b - a)[: b - a] * LOOPS[name]
                 continue
             if name == "forest":
                 continue
             x = _read(library.sfx_file(name))
             i = int((p["start"] + float(at)) * SR)
-            level = {"sting": 0.55, "buzz": 0.35, "typing": 0.4, "birds": 0.35}.get(name, 0.5)
+            level = {"sting": 0.55, "buzz": 0.35, "typing": 0.4, "birds": 0.35,
+                     "roar": 1.0, "growl": 0.8, "heartbeat": 0.7}.get(name, 0.5)
             fx[i:i + len(x)] += x[: max(0, n - i)] * level
     # music: one continuous bed per run of shots with the same mood
     runs = []
@@ -382,9 +432,9 @@ def mix(plan, total, out_wav, levels=None):
         music[i:j] += seg * env[:, None]
     # duck the music and ambience under the voices
     speaking = _smooth((np.abs(voice) > 0.01).astype(np.float32), 250)
-    duck = 1.0 - 0.62 * np.clip(speaking * 3, 0, 1)
+    duck = 1.0 - 0.45 * np.clip(speaking * 3, 0, 1)      # the voice stays clear, the music stays alive
     out = np.zeros((n, 2), dtype=np.float32)
-    out += music * (0.42 * lv["music"] * duck)[:, None]
+    out += music * (0.62 * lv["music"] * duck)[:, None]
     out += (amb * lv["ambience"] * (0.55 + 0.45 * duck))[:, None]
     out += (fx * 0.9 * lv["effects"])[:, None]
     out += (voice * 1.0)[:, None]
