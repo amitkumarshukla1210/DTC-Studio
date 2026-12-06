@@ -5,10 +5,12 @@ import wave
 
 import numpy as np
 
-from ..config import MODELS_DIR
+from ..config import MODELS_DIR, ROOT
 
 SR = 48000
 DIR = MODELS_DIR / "library"
+OWN = ROOT / "my_media" / "sounds"   # your own recorded sounds/music: put e.g. roar.mp3 or action.mp3 here
+OWN_TYPES = (".wav", ".mp3", ".ogg", ".m4a", ".flac")
 VERSION = 1   # bump when the sound design changes, to rebuild cached files
 
 MOODS = {
@@ -22,6 +24,8 @@ MOODS = {
     "desi_comedy": {"label": "Desi comedy — tabla and playful sitar (Bollywood)", "bpm": 104, "templates": []},
     "desi_calm": {"label": "Desi calm — tanpura drone and bansuri flute", "bpm": 66, "templates": []},
     "desi_epic": {"label": "Desi epic — dhol, low strings and shehnai (cliffhanger)", "bpm": 76, "templates": []},
+    "thriller": {"label": "Hard suspense — pounding low hits, ticking pulse, tense high strings (danger)", "bpm": 120,
+                 "templates": []},
     "action": {"label": "Action — fast war drums, driving strings and brass hits (chase, fight)", "bpm": 140,
                "templates": []},
 }
@@ -56,6 +60,7 @@ PROGRESSIONS = {
     "tech": [[40, 52, 55, 59], [36, 48, 52, 55], [43, 50, 55, 59], [38, 50, 54, 57]],           # Em C G D
     "comedy": [[48, 52, 55, 60], [45, 48, 52, 57], [41, 45, 48, 53], [43, 47, 50, 55]],         # C Am F G
     "suspense": [[38, 50, 53, 56], [37, 49, 53, 56], [35, 47, 50, 53], [36, 48, 51, 55]],       # dark, chromatic
+    "thriller": [[38, 50, 53, 56], [38, 50, 53, 56], [37, 49, 52, 56], [36, 48, 51, 55]],      # dark, falling
     "action": [[38, 50, 53, 57], [38, 50, 53, 57], [34, 46, 50, 53], [36, 48, 52, 55]],         # Dm Dm Bb C
 }
 
@@ -370,6 +375,38 @@ def compose(mood, bars=16, seed=7):
                 for k in range(8):
                     _add(L, _timpani(0.2 + 0.03 * k), t0 + 2 * beat + k * beat / 4)
                     _add(R, _timpani(0.2 + 0.03 * k), t0 + 2 * beat + k * beat / 4)
+        elif mood == "thriller":                     # braam hits, ticking 16ths, 8th-note low pulse, tremolo strings
+            if b % 2 == 0:
+                t = _t(bar * 2)
+                f = _hz(chord[0] - 12)
+                braam = sum(np.sin(2 * np.pi * f * k * (1 + dt) * t) / k for k in range(1, 9) for dt in (-0.004, 0.004))
+                braam *= np.exp(-t * 0.9) * np.minimum(1, t * 30) * 0.16
+                _add(L, braam.astype(np.float32), t0)
+                _add(R, braam.astype(np.float32), t0 + 0.008)
+                _add(L, _timpani(0.6), t0)
+                _add(R, _timpani(0.6), t0)
+            for k in range(8):
+                x = _bass(chord[0], beat * 0.45) * (1.6 if k % 2 == 0 else 1.1)
+                _add(L, x, t0 + k * beat / 2)
+                _add(R, x, t0 + k * beat / 2)
+            for k in range(16):
+                h = _hat(rng, 0.07 if k % 4 == 0 else 0.035)
+                _add(L if k % 2 else R, h, t0 + k * beat / 4)
+            for k in (0, 1):
+                _add(L, _kick(0.55), t0 + k * beat * 2)
+                _add(L, _kick(0.4), t0 + k * beat * 2 + beat * 0.3)
+                _add(R, _kick(0.55), t0 + k * beat * 2)
+                _add(R, _kick(0.4), t0 + k * beat * 2 + beat * 0.3)
+            t = _t(bar)
+            trem = (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 12 * t))) * 0.5
+            hi = sum(_pad(m + 24, bar) for m in chord[2:]) * trem.astype(np.float32) * 1.4
+            _add(L, hi, t0)
+            _add(R, hi, t0 + 0.006)
+            if b % 4 == 3:                           # rising sweep into the next phrase
+                t = _t(bar)
+                sw = np.sin(2 * np.pi * np.cumsum(200 * 2 ** (t / bar * 2)) / SR) * (t / bar) ** 2 * 0.12
+                _add(L, sw.astype(np.float32), t0)
+                _add(R, sw.astype(np.float32), t0)
         elif mood == "action":                       # war drums on every beat, 16th-note string ostinato, brass hits
             for k in range(4):
                 _add(L, _dhol(0.7), t0 + k * beat)
@@ -611,9 +648,44 @@ def _write(path, data):
         w.writeframes(pcm.tobytes())
 
 
+def own_folder():
+    """Make my_media/sounds with a short guide: a file named like a sound or a music mood replaces the app's own."""
+    OWN.mkdir(parents=True, exist_ok=True)
+    guide = OWN / "README.txt"
+    if not guide.exists():
+        guide.write_text(
+            "Put your own sound files here to replace the app's own sounds and music in films.\n"
+            "Name the file exactly like the sound or the music mood, e.g. roar.mp3, jungle.mp3, wind.mp3,\n"
+            "growl.mp3, heartbeat.wav, impact.wav, thriller.mp3, action.mp3, desi_epic.mp3.\n"
+            "Types: " + ", ".join(OWN_TYPES) + "\n"
+            "Use only sounds you are allowed to use (e.g. free-licence sound sites), so your video stays safe.\n\n"
+            "Sounds: " + ", ".join(SFX) + "\nMusic moods: " + ", ".join(MOODS) + "\n", encoding="utf-8")
+    return OWN
+
+
+def _own(name, channels):
+    """Your own file for this sound or mood (converted once to a 48 kHz WAV), or None."""
+    src = next((OWN / f"{name}{e}" for e in OWN_TYPES if (OWN / f"{name}{e}").is_file()), None)
+    if src is None:
+        return None
+    import subprocess
+    from ..ffmpeg_utils import ffmpeg_bin
+    DIR.mkdir(parents=True, exist_ok=True)
+    out = DIR / f"own_{name}_{int(src.stat().st_mtime)}_{src.stat().st_size}.wav"
+    if not out.exists():
+        tmp = out.with_suffix(".part.wav")
+        subprocess.run([ffmpeg_bin(), "-y", "-loglevel", "error", "-i", str(src), "-ac", str(channels), "-ar", str(SR),
+                        "-c:a", "pcm_s16le", str(tmp)], check=True)
+        tmp.replace(out)
+    return out
+
+
 def music_file(mood):
     if mood not in MOODS:
         raise KeyError(mood)
+    own = _own(mood, 2)
+    if own:
+        return own
     DIR.mkdir(parents=True, exist_ok=True)
     path = DIR / f"music_{mood}_v{VERSION}.wav"
     if not path.exists():
@@ -626,6 +698,9 @@ def music_file(mood):
 def sfx_file(name):
     if name not in SFX:
         raise KeyError(name)
+    own = _own(name, 1)
+    if own:
+        return own
     DIR.mkdir(parents=True, exist_ok=True)
     path = DIR / f"sfx_{name}_v{VERSION}.wav"
     if not path.exists():
