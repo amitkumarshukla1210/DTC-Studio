@@ -224,6 +224,12 @@ def make_voices(fid, story, progress=lambda f, m: None, cancelled=lambda: False)
     d = folder(fid) / "voice"
     d.mkdir(parents=True, exist_ok=True)
     cast = _cast(story)
+    for k, c in cast.items():          # a voice engine that is not installed (e.g. the emotional Parler voices):
+        e = tts.ENGINES.get(c.get("engine", "kokoro"))   # use the standard Kokoro Hindi voice instead of failing
+        if e is None or not e.available()[0]:
+            fb = DEFAULT_CAST.get(k) or (DEFAULT_CAST["R"] if re.search(r"\bmale\b", str(c.get("voice", "")).lower())
+                                         else DEFAULT_CAST["N"])
+            cast[k] = {**fb, "name": c.get("name", fb["name"])}
     lang = story.get("language", "hi")
     lines = [(s["id"], n) + _line(it) for s in story["shots"] for n, it in enumerate(s.get("lines") or [])]
     plan = []
