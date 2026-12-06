@@ -253,3 +253,43 @@ def test_voices_fall_back_to_kokoro_when_the_emotional_engine_is_not_installed(i
     assert made and {e for e, _ in made} == {"kokoro"}
     assert {v for _, v in made} <= {"hf_beta", "hf_alpha"}
     assert sum(len(v) for v in out.values()) == sum(len(s.get("lines") or []) for s in story["shots"])
+
+
+def test_action_sounds_and_action_music_are_made_and_loud(tmp_path, monkeypatch):
+    from app.ai import library
+    monkeypatch.setattr(library, "DIR", tmp_path / "lib")
+    for name in ("jungle", "wind", "roar", "growl", "heartbeat"):
+        x = film._read(library.sfx_file(name))
+        assert len(x) > 48000 and np.abs(x).max() > 0.5, name
+    bed = library.compose("action", bars=4)
+    assert bed.shape[1] == 2 and np.abs(bed).max() > 0.5
+
+
+def test_action_sound_adds_jungle_roars_and_action_music_without_touching_pictures():
+    story = {"title": "My own film", "shots": [
+        {"id": "a", "pic": "She runs through the jungle with a javelin", "music": "desi_comedy",
+         "sfx": [[0.3, "forest"]]},
+        {"id": "b", "pic": "A huge tiger on a rock in the forest", "music": "desi_epic"},
+        {"id": "c", "pic": "She takes aim, crouching in the grass"},
+        {"id": "z", "pic": "dusk", "end": True}]}
+    out = film.action_sound(story)
+    a, b, c, z = out["shots"]
+    assert a["music"] == "action" and {"jungle", "wind", "whoosh"} <= {n for _, n in a["sfx"]}
+    assert "forest" not in {n for _, n in a["sfx"]}
+    assert "roar" in {n for _, n in b["sfx"]} and b["music"] == "desi_epic"
+    assert c["music"] == "suspense" and "heartbeat" in {n for _, n in c["sfx"]}
+    assert not z.get("sfx")
+    assert out["mix"]["music"] >= 1.3 and out["mix"]["effects"] >= 1.3
+    from app.ai import library
+    assert all(n in library.SFX for s in out["shots"] for _, n in s.get("sfx", []))
+
+
+def test_action_sound_uses_the_examples_own_plan_for_a_film_made_from_it():
+    ex = film.examples()["shurpanakha_jungle_hunt"]
+    old = __import__("copy").deepcopy(ex)
+    for s in old["shots"]:
+        s["music"], s["sfx"] = "desi_comedy", []
+    old.pop("mix", None)
+    out = film.action_sound(old)
+    assert [s["sfx"] for s in out["shots"]] == [s.get("sfx", []) for s in ex["shots"]]
+    assert next(s for s in out["shots"] if s["id"] == "05_tiger")["sfx"][-1][1] == "roar"
