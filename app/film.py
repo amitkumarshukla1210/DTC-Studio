@@ -197,7 +197,7 @@ def action_sound(story):
             add(0, "wind")
             add(0.2, "whoosh")
         elif re.search(DANGER_WORDS, pic):
-            s["music"] = "suspense"
+            s["music"] = "thriller"
             add(0.3, "heartbeat")
         if re.search(BEAST_WORDS, pic):
             add(0.6, "roar")
@@ -375,6 +375,7 @@ def mix(plan, total, out_wav, levels=None):
     change with the mood of each shot (with crossfades). Writes a 48 kHz stereo WAV."""
     from .ai import library
     lv = {"music": 1.0, "ambience": 1.0, "effects": 1.0, **(levels or {})}
+    library.own_folder()
     n = int((total + 1) * SR)
     voice = np.zeros(n, dtype=np.float32)
     fx = np.zeros(n, dtype=np.float32)
@@ -421,6 +422,7 @@ def mix(plan, total, out_wav, levels=None):
                 bed = bed.reshape(-1, w.getnchannels())
                 if bed.shape[1] == 1:
                     bed = np.repeat(bed, 2, axis=1)
+                bed = bed / (np.sqrt(np.mean(bed ** 2)) + 1e-9) * 0.2   # every mood equally loud
         except KeyError:
             continue
         i, j = int(max(0, a - fade / 2) * SR), int(min(total, b + fade / 2) * SR)
@@ -432,14 +434,17 @@ def mix(plan, total, out_wav, levels=None):
         music[i:j] += seg * env[:, None]
     # duck the music and ambience under the voices
     speaking = _smooth((np.abs(voice) > 0.01).astype(np.float32), 250)
-    duck = 1.0 - 0.45 * np.clip(speaking * 3, 0, 1)      # the voice stays clear, the music stays alive
+    duck = 1.0 - 0.6 * np.clip(speaking * 3, 0, 1)       # dips under the voice, full and loud between the lines
     out = np.zeros((n, 2), dtype=np.float32)
-    out += music * (0.62 * lv["music"] * duck)[:, None]
+    out += music * (0.75 * lv["music"] * duck)[:, None]
     out += (amb * lv["ambience"] * (0.55 + 0.45 * duck))[:, None]
     out += (fx * 0.9 * lv["effects"])[:, None]
     out += (voice * 1.0)[:, None]
-    peak = np.max(np.abs(out)) + 1e-9
-    out = np.tanh(out / peak * 1.4) / np.tanh(1.4) * 0.92        # gentle limiter
+    # loudness: bring the whole film to one level (not to its single loudest roar), then a soft limiter keeps
+    # the peaks (roars, impacts) from clipping — so the music and ambience are not pushed down by one loud hit
+    rms = np.sqrt(np.mean(out ** 2)) + 1e-9
+    out = out * min(0.2 / rms, 1.6 / (np.max(np.abs(out)) + 1e-9))
+    out = np.tanh(out * 1.1) / np.tanh(1.1) * 0.95
     pcm = (out * 32767).astype("<i2")
     with wave.open(str(out_wav), "wb") as w:
         w.setnchannels(2)

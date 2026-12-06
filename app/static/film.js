@@ -9,7 +9,7 @@ let filmDirty = false;
 const MOVES = { push: "Push in", slowzoom: "Slow zoom", hold: "Hold (almost still)", pan: "Pan", track: "Tracking",
   aerial: "Aerial glide", orbit: "Orbit", pullback: "Pull back" };
 const MOODS = { "": "No music (silence)", desi_comedy: "Desi comedy (tabla, sitar)", desi_calm: "Desi calm (tanpura, flute)",
-  desi_epic: "Desi epic (dhol, cliffhanger)", action: "Action (war drums, chase, fight)", comedy: "Comedy", suspense: "Suspense", cinematic: "Cinematic",
+  desi_epic: "Desi epic (dhol, cliffhanger)", action: "Action (war drums, chase, fight)", thriller: "Hard suspense (danger)", comedy: "Comedy", suspense: "Suspense", cinematic: "Cinematic",
   calm: "Calm", documentary: "Documentary", corporate: "Corporate", tech: "Tech" };
 const SFX = ["notify", "send", "buzz", "typing", "pop", "sting", "chime", "whoosh", "rise", "impact", "click", "birds", "river", "jungle", "wind", "roar", "growl", "heartbeat"];
 

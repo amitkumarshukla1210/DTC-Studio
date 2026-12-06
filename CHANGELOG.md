@@ -6,6 +6,16 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.18.1 — 2026-12-06
+
+- Film sound: the music was still too soft — the whole film was scaled down to its single loudest roar. Now the
+  film is brought to one even loudness with a soft limiter, every music mood is equally loud, and the music plays
+  fuller between the lines (it still dips under the voices).
+- New music mood **Hard suspense** (thriller): pounding low hits, a ticking pulse and tense high strings. Used for
+  tracking and aiming in *Shurpanakha's Jungle Hunt* and by **💥 Action-movie sound** for danger shots.
+- **Your own sounds**: put a file named like a sound or mood (e.g. `roar.mp3`, `jungle.mp3`, `thriller.mp3`) in
+  `my_media/sounds/` and films use it instead of the app's own sound. A README there lists all names.
+
 ## 1.18.0 — 2026-12-06
 
 - Film: **💥 Action-movie sound** button — louder music, a dangerous-jungle ambience, wind gusts, tiger roars and

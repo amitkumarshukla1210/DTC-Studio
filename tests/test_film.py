@@ -262,6 +262,7 @@ def test_action_sounds_and_action_music_are_made_and_loud(tmp_path, monkeypatch)
         x = film._read(library.sfx_file(name))
         assert len(x) > 48000 and np.abs(x).max() > 0.5, name
     bed = library.compose("action", bars=4)
+    assert library.compose("thriller", bars=4).shape[1] == 2
     assert bed.shape[1] == 2 and np.abs(bed).max() > 0.5
 
 
@@ -277,7 +278,7 @@ def test_action_sound_adds_jungle_roars_and_action_music_without_touching_pictur
     assert a["music"] == "action" and {"jungle", "wind", "whoosh"} <= {n for _, n in a["sfx"]}
     assert "forest" not in {n for _, n in a["sfx"]}
     assert "roar" in {n for _, n in b["sfx"]} and b["music"] == "desi_epic"
-    assert c["music"] == "suspense" and "heartbeat" in {n for _, n in c["sfx"]}
+    assert c["music"] == "thriller" and "heartbeat" in {n for _, n in c["sfx"]}
     assert not z.get("sfx")
     assert out["mix"]["music"] >= 1.3 and out["mix"]["effects"] >= 1.3
     from app.ai import library
@@ -293,3 +294,16 @@ def test_action_sound_uses_the_examples_own_plan_for_a_film_made_from_it():
     out = film.action_sound(old)
     assert [s["sfx"] for s in out["shots"]] == [s.get("sfx", []) for s in ex["shots"]]
     assert next(s for s in out["shots"] if s["id"] == "05_tiger")["sfx"][-1][1] == "roar"
+
+
+def test_your_own_sound_file_replaces_the_apps_sound(tmp_path, monkeypatch):
+    from app.ai import library
+    monkeypatch.setattr(library, "DIR", tmp_path / "lib")
+    monkeypatch.setattr(library, "OWN", tmp_path / "sounds")
+    library.own_folder()
+    assert (tmp_path / "sounds" / "README.txt").exists()
+    _wav(tmp_path / "sounds" / "roar.wav", 1.0, 440)
+    p = library.sfx_file("roar")
+    assert p.name.startswith("own_roar_")
+    assert abs(len(film._read(p)) - 48000) < 100
+    assert not library.sfx_file("growl").name.startswith("own_")
