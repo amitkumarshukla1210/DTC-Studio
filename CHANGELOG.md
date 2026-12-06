@@ -6,6 +6,18 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.18.2 — 2026-12-06
+
+- Film sound: **the music is clearly heard on laptop and phone speakers**. Most of its sound was deep bass that small
+  speakers cannot play, so it measured loud but sounded soft. Now the deep rumble is cut, the mid range is lifted,
+  the drums get a little drive, and every music mood and the whole film are made loud by what small speakers
+  really play. The music still dips under the voices.
+- **A bigger, rougher tiger roar** (and growl): a shaky, gritty throat sound through a wide-open mouth, with a
+  jungle echo — most of it now in the range speakers play. Your own `roar.mp3` in `my_media/sounds/` still
+  replaces it, at the same level as the app's sounds.
+- A roar or growl that would land on a spoken line now waits until the line ends, and the music and ambience
+  dip under roars and big hits so they stand out.
+
 ## 1.18.1 — 2026-12-06
 
 - Film sound: the music was still too soft — the whole film was scaled down to its single loudest roar. Now the

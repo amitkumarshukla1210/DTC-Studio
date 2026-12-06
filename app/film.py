@@ -368,6 +368,38 @@ def _smooth(env, ms=180):
 
 
 LOOPS = {"river": 0.16, "jungle": 0.3, "wind": 0.22}   # looping sounds that run under a whole shot
+BIG = {"roar", "growl", "impact", "sting"}               # big hits: the music and ambience dip so they stand out
+CALLS = {"roar", "growl"}                                # animal calls wait for a spoken line to finish
+
+
+def _speakers(x):
+    """Make a music bed or ambience carry on laptop and phone speakers: cut the deep rumble they cannot play
+    (it only used up loudness), soften the bass a little and lift the mid range a little."""
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    g = np.interp(f, [0, 30, 45, 120, 250, 1500, 5000, 9000], [0, 0, 0.5, 0.6, 1.0, 1.25, 1.25, 1.0]).astype(np.float32)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * (g[:, None] if x.ndim == 2 else g), len(x), axis=0).astype(np.float32)
+
+
+def _heard(x):
+    """Loudness as small speakers play it: only the part above 150 Hz counts."""
+    m = x.mean(axis=1) if x.ndim == 2 else x
+    if not len(m):
+        return 1e-9
+    step = max(1, len(m) // 2_000_000)                      # long films: measure every n-th sample (fast enough)
+    m = m[::step]
+    spec = np.fft.rfft(m)
+    spec[np.fft.rfftfreq(len(m), step / SR) < 150] = 0
+    return float(np.sqrt(np.mean(np.fft.irfft(spec, len(m)) ** 2))) + 1e-9
+
+
+def _after_lines(at, length, lines, start):
+    """Move an animal call that would land on a spoken line to just after that line (if the shot is long enough)."""
+    t = start + at
+    for line in lines:
+        if line["at"] - 0.3 < t < line["at"] + line["dur"]:
+            later = line["at"] + line["dur"] + 0.15 - start
+            return later if later < length - 0.8 else at
+    return at
 
 
 def mix(plan, total, out_wav, levels=None):
@@ -381,7 +413,9 @@ def mix(plan, total, out_wav, levels=None):
     fx = np.zeros(n, dtype=np.float32)
     amb = np.zeros(n, dtype=np.float32)
     music = np.zeros((n, 2), dtype=np.float32)
-    forest = _read(library.sfx_file("forest"))
+    hits = np.zeros(n, dtype=np.float32)
+    forest = _speakers(_read(library.sfx_file("forest")))
+    beds = {}
     for p in plan:
         s = p["shot"]
         a, b = int(p["start"] * SR), int((p["start"] + p["len"]) * SR)
@@ -393,12 +427,19 @@ def mix(plan, total, out_wav, levels=None):
             voice[i:i + len(x)] += x[: max(0, n - i)]
         for at, name in s.get("sfx") or []:
             if name in LOOPS:                     # a looping bed under the whole shot (river, jungle, wind)
-                amb[a:b] += _loop(_read(library.sfx_file(name)), b - a)[: b - a] * LOOPS[name]
+                if name not in beds:
+                    beds[name] = _speakers(_read(library.sfx_file(name)))
+                amb[a:b] += _loop(beds[name], b - a)[: b - a] * LOOPS[name]
                 continue
             if name == "forest":
                 continue
             x = _read(library.sfx_file(name))
+            x = x / (np.max(np.abs(x)) + 1e-9) * 0.8          # your own files at the same level as the app's
+            if name in CALLS:
+                at = _after_lines(float(at), p["len"], p["lines"], p["start"])
             i = int((p["start"] + float(at)) * SR)
+            if name in BIG:
+                hits[i:i + len(x)] += np.abs(x[: max(0, n - i)])
             level = {"sting": 0.55, "buzz": 0.35, "typing": 0.4, "birds": 0.35,
                      "roar": 1.0, "growl": 0.8, "heartbeat": 0.7}.get(name, 0.5)
             fx[i:i + len(x)] += x[: max(0, n - i)] * level
@@ -422,7 +463,9 @@ def mix(plan, total, out_wav, levels=None):
                 bed = bed.reshape(-1, w.getnchannels())
                 if bed.shape[1] == 1:
                     bed = np.repeat(bed, 2, axis=1)
-                bed = bed / (np.sqrt(np.mean(bed ** 2)) + 1e-9) * 0.2   # every mood equally loud
+                bed = _speakers(bed)
+                bed = np.tanh(bed / (np.max(np.abs(bed)) + 1e-9) * 1.8)  # a little drive: drums heard on small speakers
+                bed = bed / _heard(bed) * 0.085                    # every mood equally loud, as you hear it
         except KeyError:
             continue
         i, j = int(max(0, a - fade / 2) * SR), int(min(total, b + fade / 2) * SR)
@@ -434,16 +477,16 @@ def mix(plan, total, out_wav, levels=None):
         music[i:j] += seg * env[:, None]
     # duck the music and ambience under the voices
     speaking = _smooth((np.abs(voice) > 0.01).astype(np.float32), 250)
-    duck = 1.0 - 0.6 * np.clip(speaking * 3, 0, 1)       # dips under the voice, full and loud between the lines
+    duck = 1.0 - 0.55 * np.clip(speaking * 3, 0, 1)      # dips under the voice, full and loud between the lines
+    duck *= 1.0 - 0.5 * np.clip(_smooth(hits, 120) * 4, 0, 1)   # and under a roar or a big hit, so it stands out
     out = np.zeros((n, 2), dtype=np.float32)
     out += music * (0.75 * lv["music"] * duck)[:, None]
     out += (amb * lv["ambience"] * (0.55 + 0.45 * duck))[:, None]
     out += (fx * 0.9 * lv["effects"])[:, None]
     out += (voice * 1.0)[:, None]
-    # loudness: bring the whole film to one level (not to its single loudest roar), then a soft limiter keeps
-    # the peaks (roars, impacts) from clipping — so the music and ambience are not pushed down by one loud hit
-    rms = np.sqrt(np.mean(out ** 2)) + 1e-9
-    out = out * min(0.2 / rms, 1.6 / (np.max(np.abs(out)) + 1e-9))
+    # loudness: bring the whole film to one level as small speakers hear it (deep bass does not count), then a
+    # soft limiter keeps the peaks (roars, impacts) from clipping
+    out = out * min(0.2 / _heard(out), 1.6 / (np.max(np.abs(out)) + 1e-9))
     out = np.tanh(out * 1.1) / np.tanh(1.1) * 0.95
     pcm = (out * 32767).astype("<i2")
     with wave.open(str(out_wav), "wb") as w:
