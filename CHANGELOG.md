@@ -6,6 +6,12 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.17.1 — 2026-12-06
+
+- Film: fixed "expected str, bytes or os.PathLike object, not NoneType" when making a film whose voices use the
+  emotional Parler engine on a laptop where it is not installed (e.g. the example *Shurpanakha's Jungle Hunt*). Those
+  lines now use the standard Kokoro Hindi voices automatically.
+
 ## 1.17.0 — 2026-12-06
 
 - Film: **🧸 Make a 3D animation version** — a new film with the same story, edit and Hindi voices (reused, not made

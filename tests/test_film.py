@@ -237,3 +237,19 @@ def test_3d_jungle_hunt_example_is_complete():
             assert spk in story["cast"] and any("ऀ" <= ch <= "ॿ" for ch in text), text
         for _, name in s.get("sfx", []):
             assert name in __import__("app.ai.library", fromlist=["SFX"]).SFX, name
+
+
+def test_voices_fall_back_to_kokoro_when_the_emotional_engine_is_not_installed(isolated, tmp_path, monkeypatch):
+    from app import tts
+    made = []
+    monkeypatch.setattr(tts.ENGINES["parler"], "available", lambda: (False, "not installed"))
+    monkeypatch.setattr(tts.ENGINES["kokoro"], "available", lambda: (True, "ok"))
+    monkeypatch.setattr(tts, "synthesize", lambda eng, text, voice, lang, speed, out, ref=None:
+                        made.append((eng, voice)) or _wav(Path(out), 0.5))
+    monkeypatch.setattr(film, "_post", lambda *a, **k: None)
+    story = film.examples()["shurpanakha_jungle_hunt"]
+    fid = film.save(story, "fallback")
+    out = film.make_voices(fid, story)
+    assert made and {e for e, _ in made} == {"kokoro"}
+    assert {v for _, v in made} <= {"hf_beta", "hf_alpha"}
+    assert sum(len(v) for v in out.values()) == sum(len(s.get("lines") or []) for s in story["shots"])
