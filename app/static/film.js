@@ -5,6 +5,7 @@ let film = null;            // the story being edited
 let filmShotsMade = {};
 let filmClips = {};
 let filmTalking = [];
+let filmAction = [];
 let filmDirty = false;
 const MOVES = { push: "Push in", slowzoom: "Slow zoom", hold: "Hold (almost still)", pan: "Pan", track: "Tracking",
   aerial: "Aerial glide", orbit: "Orbit", pullback: "Pull back" };
@@ -34,8 +35,10 @@ async function filmOpen(id) {
   filmShotsMade = Object.fromEntries(r.shots.map((s) => [s.id, s.made]));
   filmClips = Object.fromEntries(r.shots.map((s) => [s.id, s.clip]));
   filmTalking = r.talking || [];
+  filmAction = r.action || [];
   const nc = Object.values(filmClips).filter(Boolean).length;
-  $("#filmTalkInfo").textContent = `${filmTalking.length} speaking shots · ${nc} talking clip(s) imported`;
+  $("#filmTalkInfo").textContent = `${filmAction.length} action shots · ${filmTalking.length} speaking shots · ` +
+    `${nc} of ${r.shots.length} shots have a moving clip`;
   filmDirty = false;
   $("#filmBox").classList.remove("hidden");
   $("#filmTitle").textContent = film.title + (film.part ? " — " + film.part : "");
@@ -95,8 +98,9 @@ function filmRender() {
           <select data-addsfx><option value="">＋ sound</option>${SFX.map((x) => `<option>${x}</option>`).join("")}</select></div>
         <div class="row wrap">
           ${made ? `<button class="btn btn-outline small" data-filmredo="${esc(s.id)}" title="Draw this shot again next time">↻ Draw again</button>` : ""}
-          ${filmClips[s.id] ? `<span class="muted small">🗣 talking clip</span><button class="btn btn-outline small danger" data-clipdel="${esc(s.id)}" title="Use the still picture again">✕ Clip</button>`
-            : filmTalking.includes(s.id) ? `<span class="muted small" title="Can get a talking clip">🗣?</span>` : ""}
+          ${filmClips[s.id] ? `<span class="muted small">🎬 moving clip</span><button class="btn btn-outline small danger" data-clipdel="${esc(s.id)}" title="Use the still picture again">✕ Clip</button>`
+            : filmTalking.includes(s.id) ? `<span class="muted small" title="Can get a talking clip (Export for talking video)">🗣?</span>`
+            : filmAction.includes(s.id) ? `<span class="muted small" title="Can get an action clip (Export action shots)">🏃?</span>` : ""}
           <label class="btn btn-outline small">⬆ My own picture<input type="file" accept="image/*" class="visually-hidden" data-shotpic="${esc(s.id)}"></label>
         </div>
       </div></div>`;
@@ -178,7 +182,7 @@ document.addEventListener("change", async (e) => {
   if (t.id === "filmTalkImport" && t.files[0]) {
     const fd = new FormData(); fd.append("file", t.files[0]);
     try { const r = await api(`/api/films/${filmId}/talking/import`, { method: "POST", body: fd });
-      toast(`${r.imported.length} talking clip(s) added — click Make the film or Quick preview`); await filmOpen(filmId); }
+      toast(`${r.imported.length} clip(s) added (${r.imported.join(", ")}) — click Quick preview or Make the film`); await filmOpen(filmId); }
     catch (err) { toast(err.message, true); }
     t.value = ""; return;
   }
@@ -222,6 +226,15 @@ if (document.body.dataset.tool === "film") {
       await startJob(`/api/films/${filmId}/talking/export`, { method: "POST", json: {} }, $("#filmProg"));
       const r = await waitJob($("#filmProg"));
       toast(`${r.shots} speaking shots (${r.minutes} min) ready`);
+      location.href = r.zip;
+    } catch (err) { toast(err.message, !/stopped/i.test(err.message)); }
+  };
+  $("#filmActionExport").onclick = async () => {
+    if (filmDirty) await filmSave();
+    try {
+      await startJob(`/api/films/${filmId}/action/export`, { method: "POST", json: {} }, $("#filmProg"));
+      const r = await waitJob($("#filmProg"));
+      toast(`${r.shots} action shots (${r.ids.join(", ")}) ready — run action_video.ipynb on Kaggle or Colab`);
       location.href = r.zip;
     } catch (err) { toast(err.message, !/stopped/i.test(err.message)); }
   };

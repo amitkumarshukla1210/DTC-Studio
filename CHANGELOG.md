@@ -6,6 +6,21 @@ the black start-up window. Numbering: **MAJOR.MINOR.PATCH**
 - **MINOR** (1.**3**.0): new features; your projects keep working.
 - **MAJOR** (**2**.0.0): a big change that may need a fresh setup or changes to old projects.
 
+## 1.19.0 — 2026-12-07
+
+- Film: **real movement for every shot**. New button **⬇ Export action shots** (in *🎬 Real movement*): a zip with
+  every shot where nobody speaks on screen (the jungle, running, the tiger leaping, the throw, the fall, the end),
+  made from the film's **own pictures**, with a movement line for each shot (e.g. "leaps forward powerfully, the
+  jungle rushes past") and the new free notebook **action_video.ipynb**. A shot can have its own movement line:
+  add `"motion": "…"` to it in *Edit the story*.
+- **action_video.ipynb** (Kaggle or Google Colab, free GPU, Wan 2.2 image-to-video via WanGP) makes all action
+  clips in one run, each as long as its shot (up to 6 s); `ONLY` / `SHOTS` make a few at a time. On Colab it asks
+  for the zip with an upload button and downloads `action_clips.zip` at the end.
+- **⬆ Import clips** (was *Import talking clips*) takes action and talking clips alike. Shots show 🎬 when they have
+  a moving clip, 🏃? when they can get an action clip and 🗣? when they can get a talking clip.
+- Shots that already have a clip are left out of the export (so 03_run is not made again).
+- The talking notebook ignores an action export uploaded next to it.
+
 ## 1.18.2 — 2026-12-06
 
 - Film sound: **the music is clearly heard on laptop and phone speakers**. Most of its sound was deep bass that small
