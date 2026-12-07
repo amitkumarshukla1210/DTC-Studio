@@ -307,3 +307,28 @@ def test_your_own_sound_file_replaces_the_apps_sound(tmp_path, monkeypatch):
     assert p.name.startswith("own_roar_")
     assert abs(len(film._read(p)) - 48000) < 100
     assert not library.sfx_file("growl").name.startswith("own_")
+
+
+def test_roar_is_heard_on_laptop_speakers_and_waits_for_the_voice(tmp_path, monkeypatch):
+    from app.ai import library
+    monkeypatch.setattr(library, "DIR", tmp_path / "lib")
+    x = film._read(library.sfx_file("roar"))
+    spec = np.abs(np.fft.rfft(x)) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / 48000)
+    assert spec[(f >= 150) & (f < 3000)].sum() / spec.sum() > 0.7       # not a low hum small speakers cannot play
+    lines = [{"at": 10.45, "dur": 2.0}]
+    assert film._after_lines(0.9, 6.0, lines, 10.0) == pytest.approx(2.6)  # moved to just after the line
+    assert film._after_lines(0.9, 2.0, lines, 10.0) == 0.9                 # shot too short: stays
+    assert film._after_lines(4.0, 8.0, lines, 10.0) == 4.0                 # not on a line: stays
+
+
+def test_music_is_as_loud_on_small_speakers_as_its_bass_suggests(tmp_path, monkeypatch):
+    from app.ai import library
+    monkeypatch.setattr(library, "DIR", tmp_path / "lib")
+    story = {"shots": [{"id": "a", "secs": 6, "music": "desi_epic"}]}
+    plan, total = film.timeline(story, {})
+    out = tmp_path / "mix.wav"
+    film.mix(plan, total, out, {"ambience": 0.0, "effects": 0.0})
+    with wave.open(str(out)) as w:
+        y = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32).reshape(-1, 2) / 32768
+    assert film._heard(y[48000:5 * 48000]) > 0.1                       # clearly heard, not just deep rumble

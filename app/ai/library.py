@@ -11,7 +11,7 @@ SR = 48000
 DIR = MODELS_DIR / "library"
 OWN = ROOT / "my_media" / "sounds"   # your own recorded sounds/music: put e.g. roar.mp3 or action.mp3 here
 OWN_TYPES = (".wav", ".mp3", ".ogg", ".m4a", ".flac")
-VERSION = 1   # bump when the sound design changes, to rebuild cached files
+VERSION = 2   # bump when the sound design changes, to rebuild cached files
 
 MOODS = {
     "corporate": {"label": "Corporate — bright and positive", "bpm": 100, "templates": ["product", "explainer"]},
@@ -478,18 +478,47 @@ def _looped(y):
     return y[: len(y) - fade]
 
 
+def _formants(x, curve, frame=1024, hop=256):
+    """Shape a sound through a moving mouth: curve(time) gives [(centre Hz, width Hz, gain), ...] per frame."""
+    win = np.hanning(frame).astype(np.float32)
+    f = np.fft.rfftfreq(frame, 1 / SR)
+    pad = np.concatenate([np.zeros(frame, np.float32), x, np.zeros(frame, np.float32)])
+    out = np.zeros(len(pad), np.float32)
+    norm = np.zeros(len(pad), np.float32)
+    for i in range(0, len(pad) - frame, hop):
+        env = 0.04 + sum(g * np.exp(-((f - c) / w) ** 2) for c, w, g in curve(max(0, i - frame) / SR))
+        out[i:i + frame] += np.fft.irfft(np.fft.rfft(pad[i:i + frame] * win) * env, frame) * win
+        norm[i:i + frame] += win ** 2
+    return (out / np.maximum(norm, 1e-3))[frame:frame + len(x)]
+
+
 def _roar(rng, d, f0, f1, rough):
-    """A big-cat roar: a buzzy voice that slides up then falls, with a rough, breathy throat."""
+    """A big-cat roar: a rough, chaotic throat voice (with a lower 'growl' undertone) through a wide-open mouth
+    that opens, holds and closes ('a-aaa-uungh'), driven hard for grit, with a jungle echo. Most of its energy is
+    in the 150 Hz - 3 kHz range, so it is heard on laptop speakers too."""
     t = _t(d)
-    shape = np.sin(np.pi * np.minimum(t / (d * 0.35), 1) / 2) * np.exp(-np.maximum(t - d * 0.35, 0) * 2.2 / d * 2)
-    f = f0 + (f1 - f0) * np.sin(np.pi * t / d) ** 0.7 + 6 * rng.standard_normal(len(t)).cumsum() / np.sqrt(len(t))
+    up = np.clip(t / (d * 0.28), 0, 1)
+    shape = (np.sin(np.pi * up / 2) ** 1.5 * np.exp(-np.maximum(t - d * 0.45, 0) * 3.2 / d)).astype(np.float32)
+    wob = np.cumsum(rng.standard_normal(len(t))) / np.sqrt(SR) * 18                # slow pitch wander
+    f = f0 + (f1 - f0) * np.sin(np.pi * np.clip(t / (d * 0.8), 0, 1)) ** 0.6 + wob
+    f *= 1 + 0.04 * _lowpass(rng.standard_normal(len(t)).astype(np.float32), 0.02)    # jitter: the throat is rough
     ph = 2 * np.pi * np.cumsum(f) / SR
-    voice = sum(np.sin(k * ph) / k ** 0.8 for k in range(1, 14))
-    voice *= 1 + rough * np.sin(2 * np.pi * 28 * t + rng.uniform(0, 6))          # throat flutter
-    breath = _lowpass(rng.standard_normal(len(t)).astype(np.float32), 0.12) * 3
-    x = (voice * 0.5 + breath) * shape
-    x = _lowpass(x.astype(np.float32), 0.25 + 0.2 * shape)                         # opens up at the loudest part
-    return x
+    top = int(4000 / max(f1, 1))
+    voice = sum(np.sin(k * ph + rng.uniform(0, 6)) / k ** 0.7 for k in range(1, top))
+    voice += rough * 0.8 * sum(np.sin((k - 0.5) * ph) / k for k in range(1, top // 2))   # sub-harmonics: growl
+    flutter = _lowpass(rng.standard_normal(len(t)).astype(np.float32), 0.004)
+    voice *= 1 + rough * 1.5 * flutter / (np.max(np.abs(flutter)) + 1e-9)               # shaky, rattling amplitude
+    breath = rng.standard_normal(len(t)).astype(np.float32) * (0.35 + 0.65 * shape)
+    src = (voice / (np.max(np.abs(voice)) + 1e-9) + 0.45 * breath / 4).astype(np.float32)
+
+    def mouth(at):
+        o = float(np.interp(at, t[::480], shape[::480])) if len(t) else 0.0           # mouth opens with the roar
+        return [(260 + 420 * o, 160, 1.0), (750 + 550 * o, 260, 0.9), (1600 + 600 * o, 420, 0.45), (2800, 600, 0.2)]
+    x = _formants(src, mouth) * shape
+    x = x / (np.max(np.abs(x)) + 1e-9)
+    x = np.tanh(x * 3.0)                                                           # driven hard: grit and power
+    chest = np.sin(2 * np.pi * np.cumsum(f * 0.5) / SR) * shape * 0.25               # body under it (headphones)
+    return _reverb((x + chest).astype(np.float32), 0.35)
 
 
 def sfx(name):
@@ -585,11 +614,11 @@ def sfx(name):
             x += sum(np.sin(2 * np.pi * f * k * t) * 0.6 ** k for k in range(1, 6)) * np.exp(-t * 1.2)
         x = x * np.minimum(1, t * 40) + np.concatenate([_timpani(1.0), np.zeros(len(t) - len(_timpani()))])
     elif name == "roar":
-        x = _roar(rng, 2.6, 95, 210, 0.45)
-        x = np.concatenate([x, np.zeros(int(0.8 * SR), np.float32)])
-        x = x + 0.25 * np.concatenate([np.zeros(int(0.12 * SR), np.float32), x[: -int(0.12 * SR)]])   # jungle echo
+        x = _roar(rng, 2.8, 120, 260, 0.55)
+        x = np.concatenate([x, np.zeros(int(0.9 * SR), np.float32)])
+        x = x + 0.3 * np.concatenate([np.zeros(int(0.16 * SR), np.float32), x[: -int(0.16 * SR)]])    # jungle echo
     elif name == "growl":
-        x = _roar(rng, 1.8, 55, 85, 0.8)
+        x = _roar(rng, 1.8, 75, 110, 0.9)
     elif name == "heartbeat":
         d = 2.4
         x = np.zeros(int(d * SR), dtype=np.float32)
