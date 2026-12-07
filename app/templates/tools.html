@@ -88,15 +88,20 @@
         <button class="btn btn-outline" id="filmActionSound" title="Louder music, jungle and wind, tiger roars, heartbeats and fast action music for the chase — pictures stay as they are">💥 Action-movie sound</button>
         <button class="btn btn-outline" id="filmCopy3d" title="A new film with the same story and voices, drawn again as a 3D animated movie — runs only on this laptop">🧸 Make a 3D animation version</button>
         <span class="muted" id="filmInfo"></span></div>
-      <details class="film-talk"><summary>🗣 Real talking faces (lip-sync) — free, on a cloud GPU</summary>
+      <details class="film-talk"><summary>🎬 Real movement — action and talking clips, free on a cloud GPU</summary>
         <ol class="muted">
-          <li><b>Export for talking video</b>: a zip with every speaking shot (picture + its Hindi voice) and the notebook.</li>
-          <li>On <b>kaggle.com</b> (free account, GPU on), run the notebook <i>kaggle_talking_video.ipynb</i> with this zip.
-            It makes one talking clip per shot (about 4 GPU minutes per second of video — run a few shots at a time) and gives back <i>talking_clips.zip</i>.</li>
-          <li><b>Import talking clips</b>: choose that zip. Shots with a clip show 🗣 and the film uses the moving, speaking clip.</li>
+          <li><b>Export action shots</b>: a zip with every shot where nobody speaks on screen (running, the tiger, the
+            jungle …): its picture, a movement line and the notebook <i>action_video.ipynb</i>.</li>
+          <li><b>Export for talking video</b>: a zip with every speaking shot (picture + its Hindi voice) and the notebook
+            <i>kaggle_talking_video.ipynb</i> (lips and face move with the voice).</li>
+          <li>On <b>kaggle.com</b> or <b>Google Colab</b> (free, GPU on), run the notebook with its zip. It makes one moving
+            clip per shot and gives back <i>action_clips.zip</i> or <i>talking_clips.zip</i>.</li>
+          <li><b>Import clips</b>: choose that zip (or one <i>shot&nbsp;id</i>.mp4). Shots with a clip show 🎬 and the film
+            uses the moving clip; sound and subtitles stay as they are.</li>
         </ol>
-        <div class="row wrap"><button class="btn btn-outline" id="filmTalkExport">⬇ Export for talking video</button>
-          <label class="btn btn-outline">⬆ Import talking clips<input type="file" accept=".zip,.mp4" class="visually-hidden" id="filmTalkImport"></label>
+        <div class="row wrap"><button class="btn btn-outline" id="filmActionExport">⬇ Export action shots</button>
+          <button class="btn btn-outline" id="filmTalkExport">⬇ Export for talking video</button>
+          <label class="btn btn-outline">⬆ Import clips<input type="file" accept=".zip,.mp4" class="visually-hidden" id="filmTalkImport"></label>
           <span class="muted" id="filmTalkInfo"></span></div>
       </details>
       <div class="film-mix row wrap" id="filmMix"></div>

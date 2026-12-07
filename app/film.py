@@ -8,8 +8,10 @@
                                 overlays (profile card, messages, status), titles, Hindi subtitles
                ──► 16:9 (YouTube) and 9:16 (Reels / Shorts) videos in My media › videos
     Optional real lip-sync: "Export for talking video" → run the free Kaggle notebook (scripts/
-    kaggle_talking_video.ipynb, WanGP: InfiniteTalk / LongCat Avatar) → "Import talking clips": the edit then uses
+    kaggle_talking_video.ipynb, WanGP: InfiniteTalk / LongCat Avatar) → "Import clips": the edit then uses
     each talking clip instead of the still picture of that shot.
+    Real movement for the other shots: "Export action shots" → the free notebook scripts/action_video.ipynb
+    (WanGP: Wan 2.2 image-to-video) makes a moving clip from each shot's own picture → "Import clips".
 
 Everything is saved in my_media/films/<id>/, so a film can be continued, changed and made again: pictures and
 voices already made are reused, only what changed is redone. Runs as a background job (⏹ Stop works).
@@ -1054,7 +1056,8 @@ def export_talking(fid, progress=lambda stage, f, m: None, cancelled=lambda: Fal
             progress("Export", 0.7 + 0.3 * len(rows) / max(1, len(story["shots"])), f"Shot {sid}")
         if not rows:
             raise ValueError("No speaking shot with a picture yet. Make the pictures first.")
-        z.writestr("manifest.json", json.dumps({"film": fid, "title": story.get("title", fid), "fps": TALK_FPS,
+        z.writestr("manifest.json", json.dumps({"kind": "talking", "film": fid, "title": story.get("title", fid),
+                                                "fps": TALK_FPS,
                                                 "shots": rows}, ensure_ascii=False, indent=1))
         if NOTEBOOK.exists():
             z.write(NOTEBOOK, NOTEBOOK.name)
@@ -1090,6 +1093,85 @@ def import_clips(fid, file_storage):
     if not got:
         raise ValueError("No clip matched a shot. Name each clip after its shot, e.g. 05_dm.mp4.")
     return sorted(set(got))
+
+
+# ---------- action clips (real body and animal movement, Wan 2.2 image-to-video on a free cloud GPU) ----------
+ACTION_NOTEBOOK = ROOT / "scripts" / "action_video.ipynb"
+ACTION_PROMPT = "3D animated feature film. "
+ACTION_KEEP = ("same face, same costume and same colours as in the picture throughout, smooth natural motion, "
+               "cinematic lighting")
+# (words in the shot's picture text, the movement to ask for) - the first match wins
+ACTION_MOVES = [
+    (r"\b(throw|throwing|hurl)", "she throws the javelin with full force, her whole body twists, the javelin flies "
+                                 "out of the frame, her hair and clothes whip with the motion"),
+    (r"\b(fall|falling|falls|collaps)", "falls heavily to the ground, dust and leaves fly up, the camera shakes"),
+    (r"\b(leap|leaping|charge|charging|pounce|jump)", "leaps forward powerfully with real muscle movement, paws "
+                                                     "stretching, the jungle rushes past, fast dynamic camera"),
+    (r"\b(run|runs|running|chase|chasing|sprint)", "runs fast, real running steps, arms swinging, hair and clothes "
+                                                   "flowing with every step, the camera tracks beside her"),
+    (r"\b(aerial|wide shot|landscape|panorama)", "slow drone flight forward over the scene, leaves and branches sway "
+                                                "in the wind, birds fly across, mist drifts, sunlight flickers"),
+    (r"\b(tiger|lion|leopard|beast)", "the animal breathes, slowly turns its head and stares at the camera, its tail "
+                                      "swings, whiskers twitch, grass moves in the wind"),
+    (r"\b(stand|standing|pose|posing|smile)", "she breathes and moves naturally, a slight turn of the head, blinks, "
+                                              "her hair and clothes move in the wind, the camera slowly moves in"),
+]
+
+
+def action_line(shot):
+    """The movement asked for one shot: its own 'motion' text if it has one, else made from its picture text."""
+    if shot.get("motion"):
+        return ACTION_PROMPT + str(shot["motion"]).strip() + ", " + ACTION_KEEP
+    pic = _plain(str(shot.get("pic", "")))
+    move = next((m for pat, m in ACTION_MOVES if re.search(pat, pic.lower())),
+                "gentle natural movement, wind in the leaves, the camera slowly moves in")
+    return f"{ACTION_PROMPT}{move}. {pic[:300]}. {ACTION_KEEP}"
+
+
+def action_shots(story, fid=None, redo=False):
+    """Shots that get a moving clip from the action notebook: every shot that is not a talking shot (those get
+    lip-sync from the talking notebook). Shots that already have a clip are left out unless redo."""
+    talk = {s["id"] for s, _ in talking_shots(story)}
+    return [s for s in story.get("shots", []) if s["id"] not in talk
+            and (redo or fid is None or not _clip(fid, s["id"]).exists())]
+
+
+def export_action(fid, progress=lambda stage, f, m: None, cancelled=lambda: False, only=None, redo=False):
+    """A zip for the action notebook: per action shot its picture, its length and the movement line, plus the
+    notebook itself. The clips come back with Import clips (a zip of <shot id>.mp4)."""
+    import zipfile
+    from .video import Cancelled
+    story = load(fid)
+    d = folder(fid)
+    voices = make_voices(fid, story, lambda f, m: progress("Hindi voices", f * 0.6, m), cancelled)
+    if cancelled():
+        raise Cancelled()
+    plan, _ = timeline(story, voices)
+    length = {p["shot"]["id"]: p["len"] for p in plan}
+    rows = []
+    out = d / "action_export.zip"
+    tmp = out.with_suffix(".part")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        todo = action_shots(story, fid, redo=redo or bool(only))
+        for k, s in enumerate(todo):
+            sid = s["id"]
+            pic = d / "shots" / f"{sid}.png"
+            if (only and sid not in only) or not pic.exists():
+                continue
+            z.write(pic, f"shots/{sid}.png")
+            rows.append({"id": sid, "seconds": round(length.get(sid, float(s.get("secs", 4))), 2),
+                         "image": f"shots/{sid}.png", "prompt": action_line(s)})
+            progress("Export", 0.6 + 0.4 * (k + 1) / max(1, len(todo)), f"Shot {sid}")
+        if not rows:
+            raise ValueError("No action shot without a clip and with a picture. Make the pictures first "
+                             "(shots that already have a clip are left out).")
+        z.writestr("manifest.json", json.dumps({"kind": "action", "film": fid, "title": story.get("title", fid),
+                                                "shots": rows}, ensure_ascii=False, indent=1))
+        if ACTION_NOTEBOOK.exists():
+            z.write(ACTION_NOTEBOOK, ACTION_NOTEBOOK.name)
+    tmp.replace(out)
+    return {"zip": f"/media/films/{fid}/action_export.zip", "shots": len(rows), "ids": [r["id"] for r in rows],
+            "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
 
 
 def remove_clip(fid, sid):

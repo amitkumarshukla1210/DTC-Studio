@@ -332,3 +332,66 @@ def test_music_is_as_loud_on_small_speakers_as_its_bass_suggests(tmp_path, monke
     with wave.open(str(out)) as w:
         y = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32).reshape(-1, 2) / 32768
     assert film._heard(y[48000:5 * 48000]) > 0.1                       # clearly heard, not just deep rumble
+
+
+def test_action_export_has_the_action_shots_with_movement_lines_and_the_notebook(isolated, tmp_path, monkeypatch):
+    import json as _json
+    import zipfile
+    story = {"title": "Hunt", "cast": {"N": {"name": "Narrator"}, "S": {"name": "Shurpanakha"}},
+             "shots": [{"id": "01_sky", "secs": 3, "pic": "aerial view of the jungle at sunrise"},
+                       {"id": "02_talk", "who": "Shurpanakha", "secs": 2, "lines": [["S", "हैलो!"]], "pic": "close-up"},
+                       {"id": "03_leap", "secs": 3, "pic": "a huge tiger leaping through the grass"},
+                       {"id": "04_done", "secs": 2, "pic": "standing proudly", "motion": "she waves at the camera"},
+                       {"id": "05_end", "secs": 3, "end": True, "pic": "wide shot of the river at dusk"}]}
+    fid = film.save(story, "hunt")
+    (film.folder(fid) / "shots").mkdir(parents=True)
+    for s in story["shots"]:
+        Image.new("RGB", (1024, 576), "green").save(film.folder(fid) / "shots" / f"{s['id']}.png")
+    (film.folder(fid) / "clips").mkdir()
+    (film.folder(fid) / "clips" / "05_end.mp4").write_bytes(b"x")          # already has a clip: left out
+    monkeypatch.setattr(film, "make_voices", lambda *a, **k: {})
+    assert [s["id"] for s in film.action_shots(story)] == ["01_sky", "03_leap", "04_done", "05_end"]
+    res = film.export_action(fid)
+    assert res["ids"] == ["01_sky", "03_leap", "04_done"]
+    zp = film.folder(fid) / "action_export.zip"
+    with zipfile.ZipFile(zp) as z:
+        man = _json.loads(z.read("manifest.json"))
+        assert {"shots/01_sky.png", "shots/04_done.png", "action_video.ipynb"} <= set(z.namelist())
+        assert "shots/02_talk.png" not in z.namelist()
+    rows = {r["id"]: r for r in man["shots"]}
+    assert man["kind"] == "action" and rows["01_sky"]["seconds"] == 3
+    assert "drone flight" in rows["01_sky"]["prompt"] and "leaps forward" in rows["03_leap"]["prompt"]
+    assert "waves at the camera" in rows["04_done"]["prompt"]
+    assert film.export_action(fid, redo=True)["ids"][-1] == "05_end"
+    c = app.test_client()
+    assert c.get(f"/api/films/{fid}").get_json()["action"] == ["01_sky", "03_leap", "04_done", "05_end"]
+    assert c.get(f"/media/films/{fid}/action_export.zip").status_code == 200
+
+    # the notebook finds this export (not a talking export next to it) and writes one task per shot
+    import os
+    nb = _json.loads((film.ROOT / "scripts" / "action_video.ipynb").read_text(encoding="utf-8"))
+    code = ["".join(x["source"]) for x in nb["cells"] if x["cell_type"] == "code"]
+    inp = tmp_path / "kaggle_input"
+    (inp / "talk").mkdir(parents=True)
+    (inp / "talk" / "manifest.json").write_text(_json.dumps({"kind": "talking", "shots": []}))
+    import shutil
+    shutil.copy(zp, inp / "hunt_action_export.zip")
+    src = code[1].replace('["/kaggle/input", "/content", "/tmp/upload"]', repr([str(inp)]))
+    src = src.replace('WORK = pathlib.Path("/content" if COLAB else "/kaggle/working")', f"WORK = pathlib.Path({str(tmp_path)!r})")
+    src = src.replace('pathlib.Path("/tmp/export")', f"pathlib.Path({str(tmp_path / 'exp')!r})")
+    import sys
+    import types
+    disp = types.ModuleType("IPython.display")          # the notebook shows pictures; not needed here
+    disp.Image, disp.display = (lambda **k: None), (lambda *a: None)
+    monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
+    monkeypatch.setitem(sys.modules, "IPython.display", disp)
+    ns = {}
+    exec(code[0], ns)
+    ns["ONLY"] = 2
+    exec(src, ns)
+    assert [s["id"] for s in ns["shots"]] == ["01_sky", "03_leap"]
+    tasks_src = code[3].split("chk = wgp(4")[0].replace('path="/tmp/tasks.json"', f"path={str(tmp_path / 't.json')!r}")
+    exec(tasks_src, ns)
+    tasks = _json.loads((tmp_path / "t.json").read_text())
+    assert [t["output_filename"] for t in tasks] == ["01_sky", "03_leap"]
+    assert all((t["video_length"] - 1) % 4 == 0 and os.path.exists(t["image_start"]) for t in tasks)

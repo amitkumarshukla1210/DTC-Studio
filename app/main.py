@@ -312,7 +312,8 @@ def film_get(fid):
               "clip": (d / "clips" / f"{s['id']}.mp4").exists()} for s in story.get("shots", [])]
     res = d / "result.json"
     talk = [s["id"] for s, _ in film.talking_shots(story)]
-    return jsonify(id=fid, story=story, shots=shots, talking=talk,
+    action = [s["id"] for s in film.action_shots(story)]
+    return jsonify(id=fid, story=story, shots=shots, talking=talk, action=action,
                    result=json.loads(res.read_text()) if res.exists() else None)
 
 
@@ -433,6 +434,33 @@ def film_talking_zip(fid):
         abort(404)
     return send_from_directory(d, "talking_export.zip", as_attachment=True,
                                download_name=f"{fid}_talking_export.zip")
+
+
+@app.post("/api/films/<fid>/action/export")
+def film_action_export(fid):
+    """Zip of the action shots (picture + movement line + manifest + the notebook) for real body movement."""
+    from . import film
+    try:
+        film.load(fid)
+    except (ValueError, OSError):
+        abort(404)
+    body = request.json or {}
+    return _tool_job(lambda progress, cancelled: film.export_action(fid, progress, cancelled,
+                                                                    only=body.get("shots") or None,
+                                                                    redo=bool(body.get("redo"))))
+
+
+@app.get("/media/films/<fid>/action_export.zip")
+def film_action_zip(fid):
+    from . import film
+    try:
+        d = film.folder(fid)
+    except ValueError:
+        abort(404)
+    if not (d / "action_export.zip").exists():
+        abort(404)
+    return send_from_directory(d, "action_export.zip", as_attachment=True,
+                               download_name=f"{fid}_action_export.zip")
 
 
 @app.post("/api/films/<fid>/talking/import")
